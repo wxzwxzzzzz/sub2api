@@ -144,6 +144,7 @@ func RegisterAdminRoutes(
 
 		// 系统管理
 		registerSystemRoutes(admin, h)
+		registerGutsAICoreRoutes(admin, h.Setting)
 
 		// 订阅管理
 		registerSubscriptionRoutes(admin, h)

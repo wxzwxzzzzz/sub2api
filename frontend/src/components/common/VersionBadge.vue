@@ -1,7 +1,16 @@
 <template>
   <div class="relative">
-    <!-- Admin: Full version badge with dropdown -->
-    <template v-if="isAdmin">
+    <RouterLink
+      v-if="coreEnabled && authStore.isAdmin"
+      :to="corePath"
+      :title="coreTitle"
+      :aria-label="version ? coreTitle + ' · ' + version : coreTitle"
+      class="inline-flex max-w-full items-center gap-1 rounded px-1 text-xs font-medium text-teal-700 hover:underline focus-visible:ring-2 focus-visible:ring-teal-500 dark:text-teal-300"
+    >
+      <span class="truncate">{{ version || coreTitle }}</span>
+      <Icon name="chevronRight" size="xs" class="shrink-0" aria-hidden="true" />
+    </RouterLink>
+    <template v-else-if="legacyAdmin">
       <button
         @click="toggleDropdown"
         class="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition-colors"
@@ -644,8 +653,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { RouterLink } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useSystemUpdateStore } from '@/stores/systemUpdate'
+import { coreEnabled, corePath, coreTitle } from '@/features/gutsai/entry'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore, useAppStore } from '@/stores'
 import { buildGatewayUrl } from '@/api/url'
@@ -671,7 +682,7 @@ const props = defineProps<{
 const authStore = useAuthStore()
 const appStore = useAppStore()
 
-const isAdmin = computed(() => authStore.isAdmin)
+const legacyAdmin = computed(() => !coreEnabled && authStore.isAdmin)
 
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
@@ -744,18 +755,18 @@ function closeDropdown() {
 }
 
 async function refreshVersion(force = true) {
-  if (!isAdmin.value) return
+  if (!legacyAdmin.value) return
 
   await Promise.all([appStore.fetchVersion(force), updateStore.reconcile()])
 }
 
 async function handleUpdate() {
-  if (!isAdmin.value) return
+  if (!legacyAdmin.value) return
   await updateStore.run('update')
 }
 
 async function toggleRollbackPanel() {
-  if (!isAdmin.value) return
+  if (!legacyAdmin.value) return
   rollbackPanelOpen.value = !rollbackPanelOpen.value
   // Source builds only show a hint, no version list to fetch
   if (
@@ -769,7 +780,7 @@ async function toggleRollbackPanel() {
 }
 
 async function loadRollbackVersions() {
-  if (!isAdmin.value) return
+  if (!legacyAdmin.value) return
   rollbackVersionsLoading.value = true
   rollbackVersionsError.value = ''
   try {
@@ -797,7 +808,7 @@ function formatPublishedAt(publishedAt: string): string {
 }
 
 async function handleRollback() {
-  if (!isAdmin.value || !selectedRollbackVersion.value) return
+  if (!legacyAdmin.value || !selectedRollbackVersion.value) return
   await updateStore.run('rollback', selectedRollbackVersion.value)
 }
 
@@ -805,7 +816,7 @@ let mounted = true
 let stopRestartPolling: (() => void) | undefined
 
 async function handleRestart() {
-  if (!isAdmin.value || restartDisabled.value) return
+  if (!legacyAdmin.value || restartDisabled.value) return
   const receipt = await updateStore.restart()
   if (!mounted || !receipt) return
   const previousBootId = receipt.boot_id
@@ -873,12 +884,13 @@ function handleClickOutside(event: MouseEvent) {
 }
 
 onMounted(() => {
-  if (isAdmin.value) {
+  if (coreEnabled) return
+  if (legacyAdmin.value) {
     // Use cached version if available, otherwise fetch
     void appStore.fetchVersion(false)
     void updateStore.reconcile()
     statusTimer = setInterval(() => {
-      if (isAdmin.value && updateStore.running && !updateStore.localPending) {
+      if (legacyAdmin.value && updateStore.running && !updateStore.localPending) {
         void updateStore.reconcile()
       }
     }, 3000)

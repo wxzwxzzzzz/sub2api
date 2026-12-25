@@ -1,0 +1,5 @@
+export const coreEnabled = import.meta.env.VITE_GUTSAI_CORE === 'true'
+export const corePath = '/admin/gutsai-core'
+export const marketPath = '/admin/gutsai-market'
+export const coreTitle = 'GutsAi Core'
+export const coreNoticeId = 'gutsai-core-overview-v1'

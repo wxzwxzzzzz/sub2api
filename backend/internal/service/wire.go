@@ -74,7 +74,7 @@ func ProvideEmailQueueService(emailService *EmailService) *EmailQueueService {
 
 func ProvideAutoCreditEmailWorker(repo AutoCreditEmailOutboxRepository, mail *NotificationEmailService, cfg *config.Config) *AutoCreditEmailWorker {
 	w := NewAutoCreditEmailWorker(repo, mail)
-	startBackgroundService(cfg, w)
+	startOriginalOnlyWorker(cfg, w)
 	return w
 }
 
@@ -1360,12 +1360,14 @@ func ProvidePaymentService(entClient *dbent.Client, registry *payment.Registry, 
 	return svc
 }
 
-// ProvidePaymentOrderExpiryService creates and starts PaymentOrderExpiryService.
+// ProvidePaymentOrderExpiryService also owns Catfk and late payment recovery.
 func ProvidePaymentOrderExpiryService(paymentSvc *PaymentService, catfk *CatfkService, lockCache LeaderLockCache, db *sql.DB, cfg *config.Config) *PaymentOrderExpiryService {
 	svc := NewPaymentOrderExpiryService(paymentSvc, 60*time.Second)
 	svc.catfk = catfk
 	svc.SetLeaderLock(lockCache, db)
-	startBackgroundService(cfg, svc)
+	if shouldStartOrderWorker(cfg, db) {
+		svc.Start()
+	}
 	return svc
 }
 

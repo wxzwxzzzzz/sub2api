@@ -1,0 +1,53 @@
+# Test binary only. No application containers, host ports, persistent volumes
+# or external networks. Use a unique Compose project for each run.
+x-fixture: &fixture
+  image: gutsai-rollout-fixture:local-test
+  pull_policy: never
+  user: "65532:65532"
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 48
+  mem_limit: 96m
+  restart: "no"
+  profiles: [rehearsal]
+  command: ["-test.run=^TestComposeSlots$$", "-test.timeout=90s", "-test.v"]
+
+x-check: &check
+  test: ["CMD", "/fixture", "-test.run=^TestComposeSlotHealth$$", "-test.timeout=3s"]
+  interval: 2s
+  timeout: 4s
+  retries: 6
+
+services:
+  blue:
+    <<: *fixture
+    build:
+      context: .
+      dockerfile: Dockerfile.rehearsal
+      network: none
+    network_mode: none
+    environment:
+      SYNTHETIC_SLOT_TEST: blue
+    healthcheck: *check
+  green:
+    <<: *fixture
+    network_mode: service:blue
+    depends_on:
+      blue:
+        condition: service_healthy
+    environment:
+      SYNTHETIC_SLOT_TEST: green
+    healthcheck: *check
+  check:
+    <<: *fixture
+    network_mode: service:blue
+    depends_on:
+      blue:
+        condition: service_healthy
+      green:
+        condition: service_healthy
+    environment:
+      SYNTHETIC_SLOT_TEST: check

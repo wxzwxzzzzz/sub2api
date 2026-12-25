@@ -24,6 +24,7 @@ func adminPolicyMarker(c *gin.Context) { c.Next() }
 // future RegisterFooRoutes containing admin APIs cannot escape the focused
 // routes-package contract tests just because it uses a new registrar.
 func TestAdminRoutePolicyFullRouterParity(t *testing.T) {
+	t.Setenv("GUTSAI_PROFILE", "core") // Include opt-in routes in the complete review tree.
 	gin.SetMode(gin.TestMode)
 	h := &handler.Handlers{}
 	fill := func(v reflect.Value) {

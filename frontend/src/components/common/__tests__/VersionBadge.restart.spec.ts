@@ -31,6 +31,7 @@ describe('VersionBadge restart', () => {
     vi.resetModules()
     sessionStorage.clear()
     vi.useFakeTimers()
+    vi.stubEnv('VITE_GUTSAI_CORE', 'false')
     vi.stubEnv('VITE_API_BASE_URL', 'https://backend.example/api/v1/')
     vi.stubGlobal('fetch', fetchHealth.mockReset())
     restartService.mockReset()

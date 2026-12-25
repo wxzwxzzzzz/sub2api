@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "kind": "synthetic",
+  "billing_events": 4,
+  "distinct_billing_events": 4,
+  "fingerprint_conflicts": 0,
+  "pending_settlements": 0,
+  "lite_writers": 1,
+  "core_writers": 0,
+  "writer_fencing_verified": true,
+  "rollback_read_verified": true,
+  "rollback_write_verified": true
+}

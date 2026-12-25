@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, onUnmounted } from 'vue'
 import { createPinia } from 'pinia'
@@ -8,6 +8,9 @@ import VersionBadge from '../VersionBadge.vue'
 import en from '@/i18n/locales/en/misc'
 import type { UpdateResult, UpdateStatus, VersionInfo } from '@/api/admin/system'
 
+// This suite exercises the original single-instance updater even in a Core test run.
+vi.hoisted(() => vi.stubEnv('VITE_GUTSAI_CORE', 'false'))
+afterAll(() => vi.unstubAllEnvs())
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), isAdmin: true }))
 vi.mock('@/api/client', () => ({ apiClient: http }))
 vi.mock('@/api/auth', () => ({ getPublicSettings: vi.fn() }))

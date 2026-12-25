@@ -14,6 +14,8 @@ ARG POSTGRES_IMAGE=postgres:18-alpine
 ARG GOPROXY=https://goproxy.cn,direct
 ARG GOSUMDB=sum.golang.google.cn
 ARG NPM_CONFIG_REGISTRY=
+# Empty preserves the upstream image. Only an explicit "core" opts in.
+ARG GUTSAI_PROFILE=
 
 # -----------------------------------------------------------------------------
 # Stage 1: Frontend Builder
@@ -41,7 +43,18 @@ RUN --mount=type=cache,id=sub2api-pnpm-store,target=/root/.local/share/pnpm/stor
 # Copy only that subtree to keep the build dependency minimal.
 COPY frontend/ ./
 COPY docs/legal/ /app/docs/legal/
-RUN pnpm run build
+ARG GUTSAI_PROFILE
+RUN set -eu; \
+    case "${GUTSAI_PROFILE:-}" in \
+      "") export VITE_GUTSAI_CORE=false ;; \
+      core) export VITE_GUTSAI_CORE=true ;; \
+      *) echo "GUTSAI_PROFILE must be empty or core" >&2; exit 1 ;; \
+    esac; \
+    pnpm run build; \
+    test -s ../backend/internal/web/dist/index.html; \
+    if [ "$VITE_GUTSAI_CORE" = true ]; then \
+      printf 'core\n' > ../backend/internal/web/dist/gutsai-profile; \
+    fi
 
 # -----------------------------------------------------------------------------
 # Stage 2: Backend Builder
@@ -81,7 +94,8 @@ RUN --mount=type=cache,id=sub2api-gomod,target=/go/pkg/mod \
 # Copy backend source first
 COPY backend/ ./
 
-# Copy frontend dist from previous stage (must be after backend copy to avoid being overwritten)
+# COPY merges directories. Discard any host dist before copying this build's assets.
+RUN rm -rf ./internal/web/dist
 COPY --from=frontend-builder /app/backend/internal/web/dist ./internal/web/dist
 
 # Build the binary (BuildType=release for CI builds, embed frontend)
@@ -107,6 +121,8 @@ FROM ${POSTGRES_IMAGE} AS pg-client
 # Stage 4: Final Runtime Image
 # -----------------------------------------------------------------------------
 FROM ${ALPINE_IMAGE}
+ARG GUTSAI_PROFILE
+ENV GUTSAI_PROFILE=${GUTSAI_PROFILE}
 
 # Labels
 LABEL maintainer="Wei-Shaw <github.com/Wei-Shaw>"

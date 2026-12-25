@@ -36,6 +36,15 @@
         </span>
       </div>
 
+      <GutsAiForecastSnapshot
+        v-if="coreEnabled && show && account?.platform === 'openai' && account.type === 'oauth'
+          && account.parent_account_id == null && account.id > 0"
+        :key="account.id"
+        :extra="account.extra"
+        :plan-type="account.credentials?.plan_type"
+        :subscription-expires-at="account.credentials?.subscription_expires_at"
+      />
+
       <div v-if="error" role="alert" class="text-sm text-red-600">
         {{ error }}
         <button type="button" :disabled="loading" class="ml-2 underline" @click="loadStats">{{ t('admin.accounts.statsRead.retry') }}</button>
@@ -496,6 +505,8 @@ import {
   Filler
 } from 'chart.js'
 import { Line } from 'vue-chartjs'
+import GutsAiForecastSnapshot from '@/components/account/GutsAiForecastSnapshot.vue'
+import { coreEnabled } from '@/features/gutsai/entry'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 import ModelDistributionChart from '@/components/charts/ModelDistributionChart.vue'

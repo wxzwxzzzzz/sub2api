@@ -1,0 +1,4 @@
+FROM scratch
+COPY --chmod=0555 rollout-fixture.test /fixture
+USER 65532:65532
+ENTRYPOINT ["/fixture"]

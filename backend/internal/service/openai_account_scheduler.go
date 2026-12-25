@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	"github.com/Wei-Shaw/sub2api/internal/gutsai/scheduling"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"go.uber.org/zap"
 	"golang.org/x/sync/singleflight"
@@ -331,6 +332,7 @@ func (s *openAIAccountRuntimeStats) size() int {
 }
 
 type defaultOpenAIAccountScheduler struct {
+	observePriority        scheduling.Observer
 	service                *OpenAIGatewayService
 	metrics                openAIAccountSchedulerMetrics
 	stats                  *openAIAccountRuntimeStats
@@ -338,6 +340,8 @@ type defaultOpenAIAccountScheduler struct {
 }
 
 type openAISelectionProbeBudget struct {
+	// Borrow only the winning order for the duration of this Select call.
+	observedOrder []openAIAccountCandidateScore
 	acquires      int
 	rechecks      int
 	attempted     map[int64]struct{}
@@ -419,8 +423,9 @@ func newDefaultOpenAIAccountScheduler(service *OpenAIGatewayService, stats *open
 		stats = newOpenAIAccountRuntimeStats()
 	}
 	return &defaultOpenAIAccountScheduler{
-		service: service,
-		stats:   stats,
+		observePriority: scheduling.NewObserver(),
+		service:         service,
+		stats:           stats,
 	}
 }
 
@@ -583,6 +588,7 @@ func (s *defaultOpenAIAccountScheduler) Select(
 
 	start := time.Now()
 	latencyOwnerID := int64(0)
+	var budget *openAISelectionProbeBudget
 	// 命名返回值保证 defer 写入的耗时同时返回给调用方。
 	defer func() {
 		if err == nil && selection != nil && selection.Account != nil {
@@ -629,6 +635,9 @@ func (s *defaultOpenAIAccountScheduler) Select(
 		}
 		decision.LatencyMs = time.Since(start).Milliseconds()
 		s.metrics.recordSelect(decision)
+		if s.observePriority != nil && budget != nil && len(budget.observedOrder) > 0 && err == nil && selection != nil && selection.Acquired {
+			s.observePriority(gutsaiPriorityComparison(req, budget.observedOrder, selection))
+		}
 	}()
 
 	if err := s.checkOpenAIAgentRecoveryCooldown(ctx, req, recovery); err != nil {
@@ -898,7 +907,8 @@ func (s *defaultOpenAIAccountScheduler) Select(
 		// explicit ownership; a failed escape leaves the old binding untouched.
 	}
 
-	selection, candidateCount, topK, loadSkew, err := s.selectByLoadBalance(ctx, req)
+	budget = newOpenAISelectionProbeBudget()
+	selection, candidateCount, topK, loadSkew, err := s.selectByLoadBalanceWithBudget(ctx, req, budget)
 	decision.Layer = openAIAccountScheduleLayerLoadBalance
 	decision.CandidateCount = candidateCount
 	decision.TopK = topK
@@ -2197,7 +2207,14 @@ func (s *defaultOpenAIAccountScheduler) selectByLoadBalance(
 	ctx context.Context,
 	req OpenAIAccountScheduleRequest,
 ) (*AccountSelectionResult, int, int, float64, error) {
-	budget := newOpenAISelectionProbeBudget()
+	return s.selectByLoadBalanceWithBudget(ctx, req, newOpenAISelectionProbeBudget())
+}
+
+func (s *defaultOpenAIAccountScheduler) selectByLoadBalanceWithBudget(
+	ctx context.Context,
+	req OpenAIAccountScheduleRequest,
+	budget *openAISelectionProbeBudget,
+) (*AccountSelectionResult, int, int, float64, error) {
 	ctx, filtered, loadMap, filterStats, err := s.loadOpenAIEligibleAccounts(ctx, req)
 	if err != nil {
 		return nil, 0, 0, 0, err
@@ -2352,6 +2369,9 @@ func (s *defaultOpenAIAccountScheduler) trySelectByLoadBalancePool(
 		return attempt
 	}
 	if result != nil {
+		if s.observePriority != nil && plan.priorityScheduling {
+			budget.observedOrder = plan.selectionOrder
+		}
 		attempt.result = result
 		return attempt
 	}
@@ -2370,6 +2390,9 @@ func (s *defaultOpenAIAccountScheduler) trySelectByLoadBalancePool(
 					return attempt
 				}
 				if freshResult != nil {
+					if s.observePriority != nil && freshPlan.priorityScheduling {
+						budget.observedOrder = freshPlan.selectionOrder
+					}
 					attempt.result = freshResult
 					attempt.selectionOrder = freshPlan.selectionOrder
 					attempt.candidateCount = freshPlan.candidateCount

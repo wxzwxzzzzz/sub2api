@@ -1,0 +1,211 @@
+{
+  "canonical_days": [
+    {
+      "day": "2024-01-01",
+      "payment": {
+        "USD": {
+          "amount_e2": 1000,
+          "bonus_amount_e2": 0,
+          "count": 1,
+          "pay_amount_e2": 1000,
+          "refund_amount_e2": 0
+        }
+      },
+      "usage": {
+        "actual_cost_e10": 4000,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 0,
+        "count": 1,
+        "input_tokens": 10,
+        "output_tokens": 2,
+        "total_cost_e10": 5000
+      }
+    },
+    {
+      "day": "2024-01-02",
+      "payment": {
+        "CNY": {
+          "amount_e2": 2000,
+          "bonus_amount_e2": 100,
+          "count": 1,
+          "pay_amount_e2": 14100,
+          "refund_amount_e2": 0
+        }
+      },
+      "usage": {
+        "actual_cost_e10": 18000,
+        "cache_creation_tokens": 2,
+        "cache_read_tokens": 4,
+        "count": 2,
+        "input_tokens": 16,
+        "output_tokens": 8,
+        "total_cost_e10": 24000
+      }
+    },
+    {
+      "day": "2024-01-03",
+      "payment": {},
+      "usage": {
+        "actual_cost_e10": 0,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 0,
+        "count": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_cost_e10": 0
+      }
+    },
+    {
+      "day": "2024-01-04",
+      "payment": {},
+      "usage": {
+        "actual_cost_e10": 7000,
+        "cache_creation_tokens": 0,
+        "cache_read_tokens": 1,
+        "count": 1,
+        "input_tokens": 5,
+        "output_tokens": 3,
+        "total_cost_e10": 7500
+      }
+    }
+  ],
+  "classification": "synthetic",
+  "end": "2024-01-05T00:00:00Z",
+  "format": "dual-history-v1",
+  "links": [
+    {
+      "event_key": "9a94bd8bd585baa414e46909db3dcdd430c6fab08f8b520f6ad1b80c68524f24",
+      "kind": "usage",
+      "legacy_id": 1,
+      "lite_id": 9
+    },
+    {
+      "event_key": "d7f8564af0822261a503d25fd5e6f34572bb358d1b9dbcae3aa87e8519f26ab0",
+      "kind": "payment",
+      "legacy_id": 1,
+      "lite_id": 9
+    }
+  ],
+  "sources": {
+    "legacy": {
+      "days": [
+        {
+          "day": "2024-01-01",
+          "payment": {
+            "USD": {
+              "amount_e2": 1000,
+              "bonus_amount_e2": 0,
+              "count": 1,
+              "pay_amount_e2": 1000,
+              "refund_amount_e2": 0
+            }
+          },
+          "usage": {
+            "actual_cost_e10": 4000,
+            "cache_creation_tokens": 0,
+            "cache_read_tokens": 0,
+            "count": 1,
+            "input_tokens": 10,
+            "output_tokens": 2,
+            "total_cost_e10": 5000
+          }
+        },
+        {
+          "day": "2024-01-02",
+          "payment": {
+            "CNY": {
+              "amount_e2": 2000,
+              "bonus_amount_e2": 100,
+              "count": 1,
+              "pay_amount_e2": 14100,
+              "refund_amount_e2": 0
+            }
+          },
+          "usage": {
+            "actual_cost_e10": 9000,
+            "cache_creation_tokens": 1,
+            "cache_read_tokens": 2,
+            "count": 1,
+            "input_tokens": 8,
+            "output_tokens": 4,
+            "total_cost_e10": 12000
+          }
+        }
+      ],
+      "end": "2024-01-03T00:00:00Z",
+      "inventory": {
+        "account": 1,
+        "channel": 1,
+        "group": 1,
+        "key_ref": 1,
+        "subject": 1
+      },
+      "sha256": "79101ffa11c613d5bcf69ac17738cc5acc9a057b57d077c133303c3acb9e90d1",
+      "start": "2024-01-01T00:00:00Z",
+      "version": "2.30.2"
+    },
+    "lite": {
+      "days": [
+        {
+          "day": "2024-01-02",
+          "payment": {
+            "CNY": {
+              "amount_e2": 2000,
+              "bonus_amount_e2": 100,
+              "count": 1,
+              "pay_amount_e2": 14100,
+              "refund_amount_e2": 0
+            }
+          },
+          "usage": {
+            "actual_cost_e10": 18000,
+            "cache_creation_tokens": 2,
+            "cache_read_tokens": 4,
+            "count": 2,
+            "input_tokens": 16,
+            "output_tokens": 8,
+            "total_cost_e10": 24000
+          }
+        },
+        {
+          "day": "2024-01-03",
+          "payment": {},
+          "usage": {
+            "actual_cost_e10": 0,
+            "cache_creation_tokens": 0,
+            "cache_read_tokens": 0,
+            "count": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_cost_e10": 0
+          }
+        },
+        {
+          "day": "2024-01-04",
+          "payment": {},
+          "usage": {
+            "actual_cost_e10": 7000,
+            "cache_creation_tokens": 0,
+            "cache_read_tokens": 1,
+            "count": 1,
+            "input_tokens": 5,
+            "output_tokens": 3,
+            "total_cost_e10": 7500
+          }
+        }
+      ],
+      "end": "2024-01-05T00:00:00Z",
+      "inventory": {
+        "account": 1,
+        "channel": 1,
+        "group": 1,
+        "key_ref": 1,
+        "subject": 1
+      },
+      "sha256": "5b0d2916a62cd56cca7caf78d601d37fd2ea4e45f49d184b098370fb381fd224",
+      "start": "2024-01-02T00:00:00Z",
+      "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "start": "2024-01-01T00:00:00Z"
+}

@@ -206,6 +206,14 @@ func ProvideSettingHandler(settingService *service.SettingService, buildInfo Bui
 	return h
 }
 
+// BuildVersion returns the version wired at startup without mutating shared settings.
+func (h *SettingHandler) BuildVersion() string {
+	if h == nil {
+		return ""
+	}
+	return h.version
+}
+
 // ProvideAdminSettingHandler creates admin.SettingHandler with notification template APIs.
 func ProvideAIOpsHandler(ops *service.OpsService, tests *service.AccountTestService) *admin.OpsHandler {
 	ops.SetAIOpsProbeRunner(tests)

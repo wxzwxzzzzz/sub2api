@@ -1,6 +1,7 @@
 import { loadLocaleScopes } from '@/i18n'
 import { resolveRouteLocaleScopes } from '@/i18n/scopes'
 import { settingsLocation } from '@/utils/settingsSearch'
+import { coreEnabled, corePath, coreTitle, marketPath } from '@/features/gutsai/entry'
 /**
  * Vue Router configuration for Sub2API frontend
  * Defines all application routes with lazy loading and navigation guards
@@ -541,7 +542,28 @@ const routes: RouteRecordRaw[] = [
   },
 
   // ==================== Admin Routes ====================
-  { path: '/admin/load-balancer', name: 'AdminLoadBalancer', component: () => import('@/views/admin/LoadBalancerView.vue'), meta: { requiresAuth: true, requiresAdmin: true, titleKey: 'loadBalancer.title', descriptionKey: 'loadBalancer.description' } },
+  ...(coreEnabled ? [
+    {
+      path: corePath,
+      name: 'AdminGutsAiCore',
+      component: () => import('@/views/admin/GutsAiCoreView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, title: coreTitle }
+    },
+    {
+      path: marketPath,
+      name: 'AdminGutsAiMarket',
+      component: () => import('@/views/admin/GutsAiMarketView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, title: 'GutsAi Market' }
+    }
+  ] : []),
+  {
+    path: '/admin/load-balancer',
+    name: 'AdminLoadBalancer',
+    meta: { requiresAuth: true, requiresAdmin: true, titleKey: 'loadBalancer.title', descriptionKey: 'loadBalancer.description' },
+    ...(coreEnabled
+      ? { redirect: { path: corePath, query: {}, hash: '' } }
+      : { component: () => import('@/views/admin/LoadBalancerView.vue') })
+  },
   {
     path: '/admin',
     redirect: '/admin/dashboard'
