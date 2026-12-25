@@ -39,7 +39,9 @@ python3 -IB -m unittest discover -v -s tools/gutsai_migration
 
 ## 可选汇总
 
-仅接受与 [synthetic.json](fixtures/synthetic.json) 相同的扁平字段集合。UTF-8，最大 16 KiB。版本为整数 `1`，`kind` 仅允许 `synthetic` 或 `redacted`。计数须为非负 64 位有符号整数，核验结果须为 JSON 布尔值。拒绝缺字段、额外字段、重复键、类型错误及唯一数高于总数。不得输入连接串、请求 ID、API Key、账户、原始日志、备份或明细数据。
+合成汇总使用 [synthetic.json](fixtures/synthetic.json) 中的字段。UTF-8，最大 16 KiB。版本为整数 `1`，`kind` 仅允许 `synthetic` 或 `redacted`。计数须为非负 64 位有符号整数，核验结果须为 JSON 布尔值。拒绝缺字段、额外字段、重复键、类型错误及唯一数高于总数。不得输入连接串、请求 ID、API Key、账户、原始日志、备份或明细数据。
+
+`redacted` 汇总另需 `attestation` 对象，其中 `source_snapshot_verified`、`original_ids_verified`、`time_watermarks_verified`、`amount_usage_reconciled`、`settlements_resolved` 均为布尔值。分别声明来源快照、原编号映射、时间水位、金额用量和活动结算任务是否已经独立核验，任一未核验都在汇总检查中报告。声明无法替代对真实数据的验证。源码目录检查可以独立运行，其成功结果仍不具备迁移授权。
 
 | 字段 | 生产汇总前应先明确的口径 | 触发拒绝 |
 | --- | --- | --- |

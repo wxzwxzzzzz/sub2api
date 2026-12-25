@@ -214,14 +214,89 @@ class DualHistoryTests(unittest.TestCase):
         for index, key, value in (
             (0, "model_ref", "c" * 64),
             (0, "at", "2024-01-02T06:00:00.123457Z"),
+            (0, "input_tokens", 9),
+            (0, "actual_cost_e10", 9001),
             (1, "status", "REFUNDED"),
+            (1, "pay_amount_e2", 14101),
             (4, "ref", "d" * 64),
         ):
             with self.subTest(field=key):
                 changed = deepcopy(original)
                 changed[index][key] = value
+                tally_bucket = None
+                if key in history.TOKENS or key in history.COSTS:
+                    tally_bucket = ("usage", key)
+                elif key in history.AMOUNTS:
+                    tally_bucket = ("payment", changed[index]["currency"], key)
+                if tally_bucket:
+                    day = changed[index]["at"][:10]
+                    for target in (
+                        next(item for item in self.manifest["sources"]["lite"]["days"]
+                             if item["day"] == day),
+                        next(item for item in self.manifest["canonical_days"] if item["day"] == day),
+                    ):
+                        if tally_bucket[0] == "usage":
+                            target["usage"][tally_bucket[1]] += 1
+                        else:
+                            target["payment"][tally_bucket[1]][tally_bucket[2]] += 1
                 self.write_rows("lite", changed)
                 self.rejected("linked_fact_conflict")
+                if tally_bucket:
+                    for target in (
+                        next(item for item in self.manifest["sources"]["lite"]["days"]
+                             if item["day"] == day),
+                        next(item for item in self.manifest["canonical_days"] if item["day"] == day),
+                    ):
+                        if tally_bucket[0] == "usage":
+                            target["usage"][tally_bucket[1]] -= 1
+                        else:
+                            target["payment"][tally_bucket[1]][tally_bucket[2]] -= 1
+
+    def test_pending_historical_orders_are_preserved_without_replay(self):
+        originals = {source: self.rows(source) for source in ("legacy", "lite")}
+        for status in ("PENDING", "RECHARGING", "REFUND_REQUESTED", "REFUNDING", "REFUND_PENDING"):
+            with self.subTest(status=status):
+                for source, original in originals.items():
+                    rows = deepcopy(original)
+                    for row in rows:
+                        if row["kind"] == "payment":
+                            row["status"] = status
+                    self.write_rows(source, rows)
+                self.assertEqual(self.build()["result"], "created")
+                records = self.query("payment")["items"]
+                self.assertEqual(len(records), 2)
+                self.assertTrue(all(row["record"]["status"] == status for row in records))
+                self.assertEqual(self.build()["result"], "unchanged")
+                self.archive.unlink()
+
+    def test_source_event_key_cannot_be_reused_across_fact_types(self):
+        rows = self.rows("legacy")
+        rows[1]["event_key"] = rows[0]["event_key"]
+        self.write_rows("legacy", rows)
+        self.rejected("duplicate_event_key")
+
+    def test_redacted_manifest_requires_source_identity_watermarks_and_settlement_attestation(self):
+        self.manifest["classification"] = "redacted"
+        self.manifest["attestation"] = {
+            "source_snapshot_verified": True,
+            "original_ids_verified": True,
+            "time_watermarks_verified": True,
+            "amount_usage_reconciled": True,
+            "settlements_resolved": True,
+            "watermarks": {
+                "legacy": self.manifest["sources"]["legacy"]["end"],
+                "lite": self.manifest["sources"]["lite"]["end"],
+            },
+        }
+        self.assertEqual(self.build()["result"], "created")
+
+        self.archive.unlink()
+        self.manifest["attestation"]["time_watermarks_verified"] = False
+        self.rejected("time_watermarks_unverified")
+
+        self.manifest["attestation"]["time_watermarks_verified"] = True
+        self.manifest["attestation"]["watermarks"]["lite"] = "2024-01-04T00:00:00Z"
+        self.rejected("watermark_mismatch")
 
     def test_daily_tallies_detect_same_count_different_cost_or_unexpected_inventory(self):
         old = self.manifest["sources"]["legacy"]
@@ -323,10 +398,12 @@ class DualHistoryTests(unittest.TestCase):
 
     def test_manifest_and_source_must_both_be_present_at_readback(self):
         self.build()
-        self.manifest["classification"] = "redacted"
+        self.manifest["sources"]["legacy"]["sha256"] = "f" * 64
         with self.assertRaisesRegex(history.Rejected, "manifest_changed"):
             history.execute(self.arguments("verify"))
-        self.manifest["classification"] = "synthetic"
+        self.manifest["sources"]["legacy"]["sha256"] = sha256(
+            self.paths["legacy"].read_bytes()
+        ).hexdigest()
         with closing(sqlite3.connect(self.archive)) as db, db:
             db.execute("DELETE FROM entries WHERE source='legacy'")
         with self.assertRaisesRegex(history.Rejected, "missing_source_data"):

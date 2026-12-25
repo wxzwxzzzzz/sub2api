@@ -34,13 +34,13 @@ func checkGutsAIBuild(assets fs.FS, p profile.Profile) error {
 		return errGutsAIBuild
 	}
 
-	// Vite emits these two lazy routes only when VITE_GUTSAI_CORE=true.
+	// Vite emits the Core routes only when VITE_GUTSAI_CORE=true.
 	// Catch a stale marker, a partial dist, or a manual unmarked Core build.
 	entries, err := fs.ReadDir(assets, "dist/assets")
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return errGutsAIBuild
 	}
-	var overview, market int
+	var overview, market, history int
 	for _, entry := range entries {
 		name := entry.Name()
 		if !strings.HasSuffix(name, ".js") {
@@ -51,6 +51,8 @@ func checkGutsAIBuild(assets fs.FS, p profile.Profile) error {
 			overview++
 		case strings.HasPrefix(name, "GutsAiMarketView-"):
 			market++
+		case strings.HasPrefix(name, "GutsAiHistoryView-"):
+			history++
 		default:
 			continue
 		}
@@ -59,7 +61,7 @@ func checkGutsAIBuild(assets fs.FS, p profile.Profile) error {
 			return errGutsAIBuild
 		}
 	}
-	if overview != want || market != want {
+	if overview != want || market != want || history != want {
 		return errGutsAIBuild
 	}
 	return nil

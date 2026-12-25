@@ -19,6 +19,8 @@ class LegacyGroup:
     resources: tuple[int, ...]
     channels: tuple[tuple[int, int], ...]  # channel, resource
     history: tuple[tuple[int, int, int, int], ...]  # channel, YYYYMM, requests, units
+    watermark: int = 0  # exclusive YYYYMM high-water mark
+    settlement_status: str = "SETTLED"
 
 
 @dataclass(frozen=True)
@@ -31,10 +33,10 @@ class Mapping:
 # IDs intentionally overlap between entity types. No external fixture is accepted.
 SAMPLE = LegacyGroup(
     7, (11, 12), ((11, 12), (15, 11)),
-    ((11, 202401, 3, 800), (11, 202402, 2, 300), (15, 202402, 5, 600)),
+    ((11, 202401, 3, 800), (11, 202402, 2, 300), (15, 202402, 5, 600)), 202403,
 )
 MAPPING = Mapping(31, ((11, 41), (12, 42)), ((11, 51), (15, 52)))
-SECOND = LegacyGroup(8, (13,), ((16, 13),), ((16, 202403, 2, 40),))
+SECOND = LegacyGroup(8, (13,), ((16, 13),), ((16, 202403, 2, 40),), 202404)
 SECOND_MAPPING = Mapping(32, ((13, 43),), ((16, 53),))
 
 
@@ -60,6 +62,11 @@ def make_plan(source: LegacyGroup, mapping: Mapping) -> dict:
     """Resolve identities by type. The history contains integer units, never wallet postings."""
     if not positive_id(source.group_id) or not positive_id(mapping.group_id):
         raise Refused("invalid_group")
+    if (not positive_id(source.watermark) or not 100001 <= source.watermark <= 999912
+            or not 1 <= source.watermark % 100 <= 12):
+        raise Refused("invalid_watermark")
+    if source.settlement_status != "SETTLED":
+        raise Refused("unresolved_settlement")
     resources = id_map(source.resources, mapping.resources)
     channels = id_map([c for c, _ in source.channels], mapping.channels)
     routes = []
@@ -75,15 +82,25 @@ def make_plan(source: LegacyGroup, mapping: Mapping) -> dict:
         if (not positive_id(month) or not 100001 <= month <= 999912 or not 1 <= month % 100 <= 12
                 or not positive_id(requests) or type(units) is not int or not 0 <= units < 2**63):
             raise Refused("invalid_aggregate")
+        if month >= source.watermark:
+            raise Refused("event_after_watermark")
         if (channel, month) in seen:
             raise Refused("duplicate_aggregate")
         seen.add((channel, month))
-        history.append({"channel_id": channels[channel], "month": month, "requests": requests, "units": units})
+        history.append({
+            "source_channel_id": channel,
+            "channel_id": channels[channel],
+            "month": month,
+            "requests": requests,
+            "units": units,
+        })
 
     normalized = {key: sorted(val) if isinstance(val, tuple) else val for key, val in asdict(source).items()}
     return {
         "format": "synthetic-group-v1",
         "source_sha256": digest(normalized),
+        "source_watermark": source.watermark,
+        "settlement_status": source.settlement_status,
         "group": {"source_id": source.group_id, "id": mapping.group_id},
         "resources": [{"source_id": old, "id": new} for old, new in sorted(resources.items())],
         "channels": routes,
@@ -135,9 +152,10 @@ CREATE TABLE channels (
 );
 CREATE TABLE quota_history (
     revision INTEGER PRIMARY KEY AUTOINCREMENT,
-    channel_id INTEGER NOT NULL REFERENCES channels(id), month INTEGER NOT NULL,
+    source_channel_id INTEGER NOT NULL, channel_id INTEGER NOT NULL REFERENCES channels(id),
+    month INTEGER NOT NULL,
     requests INTEGER NOT NULL CHECK (requests > 0), units INTEGER NOT NULL CHECK (units >= 0),
-    UNIQUE (channel_id, month)
+    UNIQUE (channel_id, month), UNIQUE (source_channel_id, month)
 );
 """
 
@@ -159,7 +177,8 @@ class Rehearsal:
                JOIN groups g ON g.id=r.group_id WHERE g.owner=? ORDER BY r.id""",
             """SELECT c.id, c.source_id, c.group_id, c.resource_id FROM channels c
                JOIN groups g ON g.id=c.group_id WHERE g.owner=? ORDER BY c.id""",
-            """SELECT h.revision, h.channel_id, h.month, h.requests, h.units FROM quota_history h
+            """SELECT h.revision, h.source_channel_id, h.channel_id, h.month, h.requests, h.units
+               FROM quota_history h
                JOIN channels c ON c.id=h.channel_id JOIN groups g ON g.id=c.group_id
                WHERE g.owner=? ORDER BY h.channel_id,h.month""",
         )
@@ -201,8 +220,9 @@ class Rehearsal:
                     [(c["id"], c["source_id"], group["id"], c["resource_id"]) for c in plan["channels"]],
                 )
                 db.executemany(
-                    "INSERT INTO quota_history (channel_id,month,requests,units) VALUES (?,?,?,?)",
-                    [(h["channel_id"], h["month"], h["requests"], h["units"]) for h in plan["quota_history"]],
+                    "INSERT INTO quota_history (source_channel_id,channel_id,month,requests,units) VALUES (?,?,?,?,?)",
+                    [(h["source_channel_id"], h["channel_id"], h["month"], h["requests"], h["units"])
+                     for h in plan["quota_history"]],
                 )
                 db.execute("UPDATE receipts SET after_hash=? WHERE run=?", (self._state_hash(run), run))
         except sqlite3.IntegrityError:
@@ -276,7 +296,10 @@ def demo():
         report["rollback_first"] = lab.rollback("first")
         report["remaining_totals"] = lab.counts()
         with lab.db as db:
-            db.execute("INSERT INTO quota_history (channel_id,month,requests,units) VALUES (53,202404,1,25)")
+            db.execute(
+                "INSERT INTO quota_history (source_channel_id,channel_id,month,requests,units) "
+                "VALUES (16,53,202404,1,25)"
+            )
         report["rollback_after_append"] = expect_refusal("destination_changed", lab.rollback, "second")
         report["preserved_totals"] = lab.counts()
         if report["remaining_totals"]["units"] != 40 or report["preserved_totals"]["units"] != 65:

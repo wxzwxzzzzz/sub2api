@@ -9,7 +9,9 @@
 - 事实行 `kind` 取 `usage` 或 `payment`，另须给出 `at`（UTC 事件时间）、`subject_id`、`event_key`（独立脱敏且在两来源含义稳定的 64 位小写十六进制业务事件标识）。必须能证明标识来源。无可信身份时停止导出，不能用时间、金额或旧表 ID 推造。
 - `usage` 另填 `key_ref_id`、`account_id`、`group_id`、`channel_id`、`model_ref`（64 位小写十六进制匿名模型标识）、`input_tokens`、`output_tokens`、`cache_read_tokens`、`cache_creation_tokens`、`total_cost_e10`、`actual_cost_e10`。计数用非负整数，金额按来源 decimal(20,10) 精确乘 10¹⁰ 得整数。保留各自统计口径，不在查询中叠加输入和缓存。关联不明或缺失时阻断。
 - `payment` 为历史订单快照，另填 `status`、`currency`（本版本接受 USD、CNY）、`amount_e2`、`pay_amount_e2`、`bonus_amount_e2`、`refund_amount_e2`。按 decimal(20,2) 精确乘 100，不兑换、不将赠送再加到订单额度，也不把订单金额等同已到账金额。仅归档源值，币种或状态不明时阻断。
+- 历史 `PENDING`、`RECHARGING` 和退款中状态可以原样归档，不触发订单履约或退款。活动结算任务是否排空由迁移预检另行核验，不能仅按历史订单状态推断，也不能为了导入而删除这些历史记录。
 - 一份**独立核算**的 JSON 清单，字段为 `format="dual-history-v1"`、`classification="synthetic"|"redacted"`、`start`、`end`、`sources`、`links`、`canonical_days`。所有时间为 UTC `YYYY-MM-DDTHH:MM:SSZ`，可带 1–6 位小数秒。时间范围左闭右开。导入时从命令行单独提供预期总区间 `--start` 和 `--end`，两个来源的区间并集必须精确覆盖，包含跨日、日中切换和首尾。允许有重叠，不允许空洞。
+- `redacted` 清单另有 `attestation`，包含布尔声明 `source_snapshot_verified`、`original_ids_verified`、`time_watermarks_verified`、`amount_usage_reconciled`、`settlements_resolved` 及 `watermarks`。前五项应反映独立盘点结果，`watermarks` 中的 `legacy`、`lite` 分别等于对应来源的结束水位。声明未核验或水位不符时拒绝使用该清单。`settlements_resolved` 指来源切换范围内的活动结算任务已明确处置，不要求所有历史订单状态都为完成。
 - `sources` 仅含 `legacy` 与 `lite`，各含 `version`（旧版固定 `2.30.2`，Lite 填完整的 40 位提交号）、`start`、`end`、`sha256`（原始 JSONL 字节，含换行）、`inventory`（五类维表各自精确行数）、`days`。按 UTC 日逐一给出，零记录日也要有显式零值。
 - 每条日清单含 `day`、`usage`、`payment`。其中 `day` 为 `YYYY-MM-DD`，`usage` 为 `count` 和上述六个计量字段的日总数，`payment` 按币种分桶，每桶为 `count` 和四个金额字段的日总数，无订单时为空对象。源日清单按原表计，`canonical_days` 按跨来源去重后的事实计。
 - `links` 为独立复核的跨来源重复事件清单，每项含 `kind`、`legacy_id`、`lite_id`、`event_key`。仅当一对一关联、事件标识、时间、匿名维度及所有计量事实均一致时才合为一个展示事件。两端原始映射都保留。缺关联、额外关联、同源重复事件或事实冲突全部拒绝。时间相同的不同事件仍分别入档。

@@ -27,6 +27,13 @@ FLAG_FIELDS = (
     "rollback_write_verified",
 )
 SNAPSHOT_FIELDS = {"schema_version", "kind", *COUNT_FIELDS, *FLAG_FIELDS}
+ATTESTATION_FIELDS = {
+    "source_snapshot_verified",
+    "original_ids_verified",
+    "time_watermarks_verified",
+    "amount_usage_reconciled",
+    "settlements_resolved",
+}
 SQL_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\.sql")
 NUMBER = re.compile(r"[0-9]+")
 LIMITS = {"static_only": True, "migration_ready": False}
@@ -152,12 +159,22 @@ def snapshot_checks(path: Path) -> list[str]:
         raise
     except (ValueError, RecursionError):
         raise InputError("invalid_snapshot_json") from None
-    if type(data) is not dict or data.keys() != SNAPSHOT_FIELDS:
+    if type(data) is not dict or not {"schema_version", "kind"} <= data.keys():
         raise InputError("invalid_snapshot_fields")
     if type(data["schema_version"]) is not int or data["schema_version"] != 1:
         raise InputError("invalid_snapshot_version")
     if data["kind"] not in ("synthetic", "redacted"):
         raise InputError("invalid_snapshot_kind")
+    if data["kind"] == "redacted":
+        if data.keys() != SNAPSHOT_FIELDS | {"attestation"}:
+            raise InputError("invalid_snapshot_fields")
+        attestation = data["attestation"]
+        if type(attestation) is not dict or attestation.keys() != ATTESTATION_FIELDS:
+            raise InputError("invalid_snapshot_attestation")
+        if any(type(attestation[key]) is not bool for key in ATTESTATION_FIELDS):
+            raise InputError("invalid_snapshot_attestation")
+    elif data.keys() != SNAPSHOT_FIELDS:
+        raise InputError("invalid_snapshot_fields")
     for key in COUNT_FIELDS:
         if type(data[key]) is not int or not 0 <= data[key] <= (1 << 63) - 1:
             raise InputError("invalid_snapshot_count")
@@ -181,6 +198,18 @@ def snapshot_checks(path: Path) -> list[str]:
     for key in FLAG_FIELDS:
         if not data[key]:
             reasons.append(key.removesuffix("_verified") + "_unverified")
+    if data["kind"] == "redacted":
+        attestation = data["attestation"]
+        if not attestation["source_snapshot_verified"]:
+            reasons.append("source_not_connected")
+        if not attestation["original_ids_verified"]:
+            reasons.append("original_ids_unverified")
+        if not attestation["time_watermarks_verified"]:
+            reasons.append("time_watermarks_unverified")
+        if not attestation["amount_usage_reconciled"]:
+            reasons.append("amount_usage_unverified")
+        if not attestation["settlements_resolved"]:
+            reasons.append("unresolved_settlements")
     return reasons
 
 

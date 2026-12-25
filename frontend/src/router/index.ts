@@ -2,6 +2,7 @@ import { loadLocaleScopes } from '@/i18n'
 import { resolveRouteLocaleScopes } from '@/i18n/scopes'
 import { settingsLocation } from '@/utils/settingsSearch'
 import { coreEnabled, corePath, coreTitle, marketPath } from '@/features/gutsai/entry'
+import { historyPath } from '@/features/gutsai-history/entry'
 /**
  * Vue Router configuration for Sub2API frontend
  * Defines all application routes with lazy loading and navigation guards
@@ -554,6 +555,12 @@ const routes: RouteRecordRaw[] = [
       name: 'AdminGutsAiMarket',
       component: () => import('@/views/admin/GutsAiMarketView.vue'),
       meta: { requiresAuth: true, requiresAdmin: true, title: 'GutsAi Market' }
+    },
+    {
+      path: historyPath,
+      name: 'AdminGutsAiHistory',
+      component: () => import('@/views/admin/GutsAiHistoryView.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true, title: 'GutsAi History' }
     }
   ] : []),
   {

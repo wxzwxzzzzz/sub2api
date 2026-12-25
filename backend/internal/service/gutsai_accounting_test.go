@@ -75,6 +75,29 @@ func TestGutsAIAccountingPayloadDrain(t *testing.T) {
 	}
 }
 
+func TestGutsAIAccountingPayloadForwardErrorIsAmbiguous(t *testing.T) {
+	for _, disconnected := range []bool{false, true} {
+		r := gutsaiAccountingPayload(true, "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":5,\"cache_read_input_tokens\":3}}}\n\n")
+		r.UsageIncomplete = true
+		r.ClientDisconnect = disconnected
+		got, ok := GutsAIAnthropicAccounting(r, errors.New("stream read failed"))
+		if ok || got != (accounting.Record{}) {
+			t.Fatalf("ambiguous forwarding error became accounting evidence: %+v, accepted=%v", got, ok)
+		}
+	}
+	withoutUsage := &ForwardResult{Stream: true, UsageIncomplete: true, UpstreamHTTPStatus: 200}
+	if _, ok := GutsAIAnthropicAccounting(withoutUsage, errors.New("stream read failed")); ok {
+		t.Fatal("a response without observed usage was labeled as a lost final frame")
+	}
+
+	complete := gutsaiAccountingPayload(true, "data: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":5,\"cache_read_input_tokens\":3}}}\n\n"+
+		"data: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":7}}\n\n")
+	complete.UsageIncomplete = true // Missing cache detail does not mean the final usage frame was lost.
+	if _, ok := GutsAIAnthropicAccounting(complete, errors.New("late write failure")); ok {
+		t.Fatal("forwarding error after the final usage delta became missing-final evidence")
+	}
+}
+
 func TestGutsAIAccountingRejectsUnprovenPayload(t *testing.T) {
 	n := -1
 	for _, r := range []*ForwardResult{
@@ -123,6 +146,103 @@ func TestGutsAIAccountingOpenAIReadPresence(t *testing.T) {
 		if got, ok := GutsAIOpenAIAccounting(r, nil); !ok || got != (accounting.Record{}) {
 			t.Fatal("unavailable usage leaked a numeric value")
 		}
+	}
+}
+
+func TestGutsAIAccountingOpenAICacheWriteRemainsUnknown(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		present bool
+		value   int
+	}{
+		{name: "missing"},
+		{name: "explicit zero", present: true},
+		{name: "positive", present: true, value: 9},
+		{name: "negative", present: true, value: -1},
+		{name: "positive without presence", value: 9},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &OpenAIForwardResult{
+				Stream: true, OpenAIWSMode: true, UpstreamTerminalEvent: "response.completed",
+				Usage: OpenAIUsage{cacheCreationInputTokensPresent: tc.present, CacheCreationInputTokens: tc.value},
+			}
+			got, ok := GutsAIOpenAIAccounting(r, nil)
+			if !ok || got != (accounting.Record{}) {
+				t.Fatalf("cache-write presence became accounting evidence: %+v, accepted=%v", got, ok)
+			}
+			if got.Attempt != (accounting.Attempt{}) {
+				t.Fatal("cache-write observation invented an attempt identity")
+			}
+		})
+	}
+
+	r := &OpenAIForwardResult{
+		Stream: true, OpenAIWSMode: true, UpstreamTerminalEvent: "response.completed",
+		Usage: OpenAIUsage{cacheCreationInputTokensPresent: true, CacheCreationInputTokens: 11},
+	}
+	r.Usage.CacheReadKnown = true
+	r.Usage.CacheReadInputTokens = 7
+	got, ok := GutsAIOpenAIAccounting(r, nil)
+	if !ok || got != (accounting.Record{Usage: accounting.Usage{CacheRead: accounting.Reported(7)}}) {
+		t.Fatalf("known cache-read evidence was lost: %+v", got)
+	}
+	r.Usage.cacheReadMediaObserved = true
+	got, ok = GutsAIOpenAIAccounting(r, nil)
+	if !ok || got != (accounting.Record{}) {
+		t.Fatalf("media or cache-write presence became accounting evidence: %+v", got)
+	}
+	r.UsageUnavailable = true
+	if got, ok := GutsAIOpenAIAccounting(r, nil); !ok || got != (accounting.Record{}) {
+		t.Fatal("unavailable usage leaked cache-write evidence")
+	}
+	r.UsageUnavailable = false
+	r.Usage.cacheReadMediaObserved = false
+	r.Usage.CacheCreationInputTokens = -1
+	if got, ok := GutsAIOpenAIAccounting(r, nil); !ok ||
+		got != (accounting.Record{Usage: accounting.Usage{CacheRead: accounting.Reported(7)}}) {
+		t.Fatalf("unreported cache-write value affected known cache-read evidence: %+v", got)
+	}
+}
+
+func TestGutsAIAccountingAdaptersAggregateCacheAndUnkeyedEvidence(t *testing.T) {
+	legacy := gutsaiAccountingPayload(false, `{"usage":{"input_tokens":20,"output_tokens":4,"cache_read_input_tokens":6,"cache_creation_input_tokens":3}}`)
+	legacyRow, ok := GutsAIAnthropicAccounting(legacy, nil)
+	if !ok {
+		t.Fatal("Anthropic native observation was rejected")
+	}
+	core, ok := GutsAIOpenAIAccounting(&OpenAIForwardResult{
+		Stream: true, OpenAIWSMode: true, UpstreamTerminalEvent: "response.completed",
+		Usage: OpenAIUsage{CacheReadKnown: true, CacheReadInputTokens: 8,
+			cacheCreationInputTokensPresent: true, CacheCreationInputTokens: 5},
+	}, nil)
+	if !ok {
+		t.Fatal("OpenAI terminal observation was rejected")
+	}
+	interrupted, ok := GutsAIOpenAIAccounting(nil, &OpenAIWSSSEIncompleteError{
+		RequestWritten: true, Stage: "awaiting_terminal",
+	})
+	if !ok || !interrupted.Usage.MissingFinal || interrupted.Usage.Input != (accounting.Count{}) ||
+		interrupted.Usage.CacheRead != (accounting.Count{}) {
+		t.Fatalf("interruption should retain only missing-final evidence: %+v", interrupted)
+	}
+
+	report, err := accounting.Reconcile([]accounting.Record{legacyRow}, []accounting.Record{core, interrupted})
+	if err != nil || len(report.Pairs) != 0 || report.Gateway.Unkeyed != 1 || report.Core.Unkeyed != 2 {
+		t.Fatalf("untrusted request identifiers must remain unlinked: %+v, %v", report, err)
+	}
+	legacySummary, err := accounting.Aggregate([]accounting.Usage{legacyRow.Usage})
+	if err != nil || legacySummary.CacheRead.ReportedTokens == nil || *legacySummary.CacheRead.ReportedTokens != 6 ||
+		legacySummary.CacheWrite.ReportedTokens == nil || *legacySummary.CacheWrite.ReportedTokens != 3 {
+		t.Fatalf("Anthropic cache evidence not usable by the read-only summary: %+v, %v", legacySummary, err)
+	}
+	coreSummary, err := accounting.Aggregate([]accounting.Usage{core.Usage})
+	if err != nil || coreSummary.CacheRead.ReportedTokens == nil || *coreSummary.CacheRead.ReportedTokens != 8 ||
+		coreSummary.CacheWrite != (accounting.Tally{Unreported: 1}) {
+		t.Fatalf("OpenAI cache evidence not usable by the read-only summary: %+v, %v", coreSummary, err)
+	}
+	interruptedSummary, err := accounting.Aggregate([]accounting.Usage{interrupted.Usage})
+	if err != nil || interruptedSummary.MissingFinal != 1 || interruptedSummary.CacheRead.MissingFinal != 1 {
+		t.Fatalf("interruption evidence not usable by the read-only summary: %+v, %v", interruptedSummary, err)
 	}
 }
 

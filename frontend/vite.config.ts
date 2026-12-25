@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import checker from 'vite-plugin-checker'
 import { resolve } from 'path'
+import { gutsaiProfile } from './vite-plugins/gutsaiProfile'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => ({
@@ -86,6 +87,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       vue(),
+      gutsaiProfile(env.VITE_GUTSAI_CORE === 'true'),
       checker({
         vueTsc: true
       }),

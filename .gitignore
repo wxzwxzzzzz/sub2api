@@ -39,6 +39,8 @@ frontend/dist/
 *.local
 *.tsbuildinfo
 vite.config.d.ts
+frontend/vite-plugins/gutsaiProfile.js
+frontend/vite-plugins/gutsaiProfile.d.ts
 vite.config.js.timestamp-*
 
 # 日志
@@ -88,6 +90,8 @@ temp/
 .cache/
 .dev/
 .serena/
+__pycache__/
+*.py[cod]
 
 # ===================
 # 构建产物

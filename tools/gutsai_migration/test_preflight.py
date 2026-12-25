@@ -48,7 +48,18 @@ class PreflightTests(unittest.TestCase):
         return self.invoke(code, "--lite", self.lite, "--core", self.core, *args)
 
     def check_snapshot(self, code, **values):
-        self.snapshot.write_text(json.dumps({**self.valid, **values}), encoding="utf-8")
+        requested_attestation = values.pop("attestation", {})
+        data = {**self.valid, **values}
+        if data["kind"] == "redacted":
+            data["attestation"] = {
+                "source_snapshot_verified": True,
+                "original_ids_verified": True,
+                "time_watermarks_verified": True,
+                "amount_usage_reconciled": True,
+                "settlements_resolved": True,
+            }
+            data["attestation"].update(requested_attestation)
+        self.snapshot.write_text(json.dumps(data), encoding="utf-8")
         return self.check_dirs(code, "--snapshot", self.snapshot)
 
     def test_same_catalog_without_snapshot_is_static_only_and_deterministic(self):
@@ -198,6 +209,29 @@ class PreflightTests(unittest.TestCase):
 
     def test_usage_error_does_not_echo_arguments(self):
         self.assertEqual(self.invoke(2, "--PRIVATE_FIXTURE")["reasons"], ["invalid_arguments"])
+
+    def test_catalog_only_result_remains_static_and_reports_missing_snapshot(self):
+        report = self.check_dirs(0)
+        self.assertEqual(report["status"], "no_static_findings")
+        self.assertEqual(report["reasons"], [])
+        self.assertEqual(report["snapshot"], "not_provided")
+        self.assertIs(report["migration_ready"], False)
+
+    def test_redacted_snapshot_requires_verified_source_contract(self):
+        for field, reason in (
+            ("source_snapshot_verified", "source_not_connected"),
+            ("original_ids_verified", "original_ids_unverified"),
+            ("time_watermarks_verified", "time_watermarks_unverified"),
+            ("amount_usage_reconciled", "amount_usage_unverified"),
+            ("settlements_resolved", "unresolved_settlements"),
+        ):
+            with self.subTest(field=field):
+                self.assertEqual(
+                    self.check_snapshot(1, kind="redacted", **{
+                        "attestation": {field: False},
+                    })["reasons"],
+                    [reason],
+                )
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ import { nextTick, reactive } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createPinia } from 'pinia'
 import GutsAiCoreView from '@/views/admin/GutsAiCoreView.vue'
+import RehearsalStatus from '@/features/gutsai-rollout/RehearsalStatus.vue'
 import { coreMessages } from '../messages'
 
 const get = vi.hoisted(() => vi.fn())
@@ -13,6 +14,10 @@ const auth = reactive({ isAdmin: true, user: { id: 42 } })
 const settings = reactive({ opsMonitoringEnabled: true, smartOpsHiddenMenuItems: [] as string[] })
 
 vi.mock('@/api/client', () => ({ apiClient: { get } }))
+vi.mock('@/features/gutsai-rollout/snapshot', () => ({
+  counters: [],
+  getSnapshot: async () => ({ state: 'not_configured', report: null })
+}))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 vi.mock('@/stores/adminSettings', () => ({ useAdminSettingsStore: () => settings }))
 vi.mock('@/components/layout/AppLayout.vue', () => ({ default: { template: '<main><slot /></main>' } }))
@@ -63,21 +68,22 @@ describe('GutsAi Core overview', () => {
   it.each(['full', 'other', undefined])('closes the overview on a mismatched profile (%s)', async profile => {
     const { wrapper, i18n } = render()
     await flushPromises()
-    expect(wrapper.find('#core-update').exists()).toBe(true)
+    expect(wrapper.findComponent(RehearsalStatus).exists()).toBe(true)
     get.mockResolvedValueOnce({ data: { ...status, version: 'rejected-version', profile } })
     await wrapper.get('[data-testid="core-refresh"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[role="alert"]').text()).toContain('模式与 Core 面板不匹配')
     expect(wrapper.text()).not.toContain('1.2.3')
     expect(wrapper.text()).not.toContain('rejected-version')
-    expect(wrapper.find('time, #core-scheduling, #core-update, #core-links').exists()).toBe(false)
+    expect(wrapper.find('time, #core-scheduling, #core-links').exists()).toBe(false)
+    expect(wrapper.findComponent(RehearsalStatus).exists()).toBe(false)
     expect(wrapper.findAllComponents(RouterLinkStub)).toHaveLength(0)
     i18n.global.locale.value = 'en'
     await nextTick()
     expect(wrapper.get('[role="alert"]').text()).toContain('Server mode does not match')
     await wrapper.get('[data-testid="core-refresh"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('#core-update').exists()).toBe(true)
+    expect(wrapper.findComponent(RehearsalStatus).exists()).toBe(true)
   })
 
   it('reads the status once and displays the observed suggestions, with no update action', async () => {
@@ -93,15 +99,15 @@ describe('GutsAi Core overview', () => {
     expect(wrapper.text()).toContain('建议变更次数')
     expect(wrapper.text()).toContain('1,200')
     expect(wrapper.text()).toContain('2.5%')
-    expect(wrapper.text()).toContain('更新控制器未连接')
-    const action = wrapper.get('button[aria-describedby="update-reason"]')
-    expect(action.attributes('disabled')).toBeDefined()
-    await action.trigger('click')
+    expect(wrapper.getComponent(RehearsalStatus).text()).toContain('更新演练')
+    expect(wrapper.text()).toContain('历史查询')
+    expect(wrapper.text()).not.toContain('一键更新')
     i18n.global.locale.value = 'en'
     await nextTick()
     expect(wrapper.text()).toContain('Suggested changes')
-    expect(wrapper.text()).toContain('Update controller disconnected')
-    expect(action.text()).toBe('One-click update')
+    expect(wrapper.getComponent(RehearsalStatus).text()).toContain('Update rehearsal')
+    expect(wrapper.text()).toContain('History')
+    expect(wrapper.text()).not.toContain('One-click update')
     expect(get).toHaveBeenCalledTimes(1)
   })
 
@@ -133,8 +139,8 @@ describe('GutsAi Core overview', () => {
     const { wrapper } = render('en')
     await flushPromises()
     expect(wrapper.text()).toContain('Some counts are unavailable')
-    expect(wrapper.text()).toContain('Update status unknown')
-    expect(wrapper.get('button[disabled]').text()).toContain('One-click update')
+    expect(wrapper.getComponent(RehearsalStatus).text()).toContain('Update rehearsal')
+    expect(wrapper.text()).not.toContain('One-click update')
     await wrapper.get('input[role="switch"]').setValue(true)
     expect(wrapper.text()).toContain('No scheduling metrics to display')
     expect(wrapper.text()).not.toContain('0%')
@@ -153,11 +159,11 @@ describe('GutsAi Core overview', () => {
     const { wrapper } = render()
     await flushPromises()
     const links = () => wrapper.findAllComponents(RouterLinkStub).map(item => item.props('to'))
-    expect(links()).toEqual(['/admin/priority-scheduling', '/admin/accounts', '/admin/usage', '/admin/ops', '/admin/gutsai-market'])
+    expect(links()).toEqual(['/admin/priority-scheduling', '/admin/accounts', '/admin/usage', '/admin/ops', '/admin/gutsai-market', '/admin/gutsai-history'])
     settings.smartOpsHiddenMenuItems = ['/admin/priority-scheduling']
     settings.opsMonitoringEnabled = false
     await nextTick()
-    expect(links()).toEqual(['/admin/accounts', '/admin/usage', '/admin/gutsai-market'])
+    expect(links()).toEqual(['/admin/accounts', '/admin/usage', '/admin/gutsai-market', '/admin/gutsai-history'])
   })
 
   it('handles a failed refresh without presenting the previous values as current and retries on demand', async () => {

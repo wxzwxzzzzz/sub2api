@@ -16,7 +16,9 @@ func registerGutsAICoreRoutes(admin *gin.RouterGroup, settings *handler.SettingH
 		return
 	}
 	version := settings.BuildVersion()
+	registerGutsAIHistoryRoutes(admin)
 	registerGutsAIMarketRoutes(admin)
+	registerGutsAIRehearsalRoutes(admin)
 	admin.GET("/gutsai-core/status", middleware.AdminOnly(), func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		response.Success(c, status.New(version, scheduling.Snapshot()))

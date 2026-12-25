@@ -48,9 +48,9 @@ class GroupRehearsalTests(unittest.TestCase):
         self.assertEqual(self.rows()["channels"], [(51, 11, 31, 42), (52, 15, 31, 41)])
         self.assertEqual(
             self.db.execute(
-                "SELECT channel_id,month,requests,units FROM quota_history ORDER BY 1,2"
+                "SELECT source_channel_id,channel_id,month,requests,units FROM quota_history ORDER BY 2,3"
             ).fetchall(),
-            [(51, 202401, 3, 800), (51, 202402, 2, 300), (52, 202402, 5, 600)],
+            [(11, 51, 202401, 3, 800), (11, 51, 202402, 2, 300), (15, 52, 202402, 5, 600)],
         )
         self.assertEqual(
             self.lab.counts(),
@@ -152,7 +152,10 @@ class GroupRehearsalTests(unittest.TestCase):
     def test_later_append_retained_and_reimport_refused(self):
         self.import_first()
         with self.db as db:
-            db.execute("INSERT INTO quota_history (channel_id,month,requests,units) VALUES (51,202404,1,25)")
+            db.execute(
+                "INSERT INTO quota_history (source_channel_id,channel_id,month,requests,units) "
+                "VALUES (11,51,202404,1,25)"
+            )
         before = self.rows()
         with self.assertRaisesRegex(Refused, "^destination_changed$"):
             self.lab.rollback("A")
@@ -176,7 +179,10 @@ class GroupRehearsalTests(unittest.TestCase):
         self.import_first()
         with self.db as db:
             db.execute("DELETE FROM quota_history WHERE month=202401")
-            db.execute("INSERT INTO quota_history (channel_id,month,requests,units) VALUES (51,202401,3,800)")
+            db.execute(
+                "INSERT INTO quota_history (source_channel_id,channel_id,month,requests,units) "
+                "VALUES (11,51,202401,3,800)"
+            )
         before = self.rows()
         with self.assertRaisesRegex(Refused, "^destination_changed$"):
             self.lab.rollback("A")

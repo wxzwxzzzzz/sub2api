@@ -36,6 +36,15 @@ MAX_LINE = 8192
 MAX_MANIFEST = 32 * 1024 * 1024
 MAX_ID = (1 << 63) - 1
 APP_ID = 0x47484131  # GHA1. Never adopt an existing application database.
+MANIFEST_FIELDS = {"format", "classification", "start", "end", "sources", "links", "canonical_days"}
+ATTESTATION_FIELDS = {
+    "source_snapshot_verified",
+    "original_ids_verified",
+    "time_watermarks_verified",
+    "amount_usage_reconciled",
+    "settlements_resolved",
+    "watermarks",
+}
 
 
 class Rejected(Exception):
@@ -133,8 +142,11 @@ def load_manifest(path):
         raw = handle.read(MAX_MANIFEST + 1)
     check(len(raw) <= MAX_MANIFEST, "manifest_too_large")
     m = parse(raw)
-    exact(m, ("format", "classification", "start", "end", "sources", "links", "canonical_days"))
-    check(m["format"] == FORMAT and m["classification"] in ("synthetic", "redacted"), "wrong_format")
+    check(type(m) is dict and {"format", "classification"} <= m.keys(), "unexpected_fields")
+    classification = m["classification"]
+    allowed = MANIFEST_FIELDS | ({"attestation"} if classification == "redacted" else set())
+    check(m.keys() == allowed, "unexpected_fields")
+    check(m["format"] == FORMAT and classification in ("synthetic", "redacted"), "wrong_format")
     exact(m["sources"], SOURCES)
     start, end = bounds(m)
     windows = {}
@@ -155,6 +167,27 @@ def load_manifest(path):
         validate_days(spec["days"], windows[source])
     old, new = windows["legacy"], windows["lite"]
     check(old[0] == start and new[1] == end and start <= new[0] <= old[1] <= end, "coverage_gap")
+    if classification == "redacted":
+        attestation = m.get("attestation")
+        check(type(attestation) is dict and attestation.keys() == ATTESTATION_FIELDS,
+              "missing_source_attestation")
+        for key in ATTESTATION_FIELDS - {"watermarks"}:
+            check(type(attestation[key]) is bool, "invalid_source_attestation")
+        check(type(attestation["watermarks"]) is dict and set(attestation["watermarks"]) == set(SOURCES),
+              "invalid_source_watermarks")
+        for source in SOURCES:
+            check(stamp(attestation["watermarks"][source]) == windows[source][1],
+                  "watermark_mismatch")
+        if not attestation["source_snapshot_verified"]:
+            raise Rejected("source_not_connected")
+        if not attestation["original_ids_verified"]:
+            raise Rejected("original_ids_unverified")
+        if not attestation["time_watermarks_verified"]:
+            raise Rejected("time_watermarks_unverified")
+        if not attestation["amount_usage_reconciled"]:
+            raise Rejected("amount_usage_unverified")
+        if not attestation["settlements_resolved"]:
+            raise Rejected("unresolved_settlements")
     validate_days(m["canonical_days"], (start, end))
     check(type(m["links"]) is list, "invalid_links")
     ids = set()
@@ -286,6 +319,7 @@ def audit(db, manifest, pin, *, include_days=False):
           is None, "wrong_source")
     refs, owners = {}, {}
     source_counts = {}
+    fact_event_keys = set()
     for source in SOURCES:
         spec = manifest["sources"][source]
         window = bounds(spec)
@@ -306,6 +340,9 @@ def audit(db, manifest, pin, *, include_days=False):
                 if kind == "key_ref":
                     owners[(source, old_id)] = row["subject_id"]
             else:
+                event_key = (source, marker)
+                check(event_key not in fact_event_keys, "duplicate_event_key")
+                fact_event_keys.add(event_key)
                 add_day(totals, row)
         check(totals, "missing_source_data")
         check(sha.hexdigest() == spec["sha256"], "source_hash_mismatch")

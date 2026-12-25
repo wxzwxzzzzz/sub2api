@@ -16,6 +16,7 @@ import (
 
 // GutsAIAnthropicAccounting reads the native payload observer's disjoint
 // counters. It never uses the mutable ClaudeUsage billing buckets as evidence.
+// Forwarding errors leave the upstream final-frame status ambiguous.
 func GutsAIAnthropicAccounting(r *ForwardResult, forwardErr error) (accounting.Record, bool) {
 	if r == nil || forwardErr != nil || r.PassthroughUsage == nil ||
 		r.UpstreamHTTPStatus < 200 || r.UpstreamHTTPStatus >= 300 || r.Usage.compaction != nil {
@@ -57,9 +58,9 @@ func GutsAIAnthropicAccounting(r *ForwardResult, forwardErr error) (accounting.R
 	}}, true
 }
 
-// GutsAIOpenAIAccounting only trusts the explicit cache-read presence bit.
-// Input, output and cache creation lack equivalent native presence guarantees
-// across conversions. Even positive values can be progressive or synthesized.
+// GutsAIOpenAIAccounting reads the explicit cache-read evidence.
+// Cache creation presence survives coercion and TTL synthesis, so its counters
+// remain unreported along with input and output.
 func GutsAIOpenAIAccounting(r *OpenAIForwardResult, forwardErr error) (accounting.Record, bool) {
 	if forwardErr != nil {
 		var lost *OpenAIWSSSEIncompleteError

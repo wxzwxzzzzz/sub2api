@@ -33,6 +33,7 @@ vi.mock('@/router/title', () => ({ resolveRouteDocumentTitle: () => 'Console' })
 vi.mock('@/api/setup', () => ({ getSetupStatus: vi.fn() }))
 vi.mock('@/views/admin/GutsAiCoreView.vue', () => ({ default: { template: '<main />' } }))
 vi.mock('@/views/admin/GutsAiMarketView.vue', () => ({ default: { template: '<main />' } }))
+vi.mock('@/views/admin/GutsAiHistoryView.vue', () => ({ default: { template: '<main />' } }))
 vi.mock('@/views/admin/LoadBalancerView.vue', () => {
   fixture.loadLegacy()
   return { default: { template: '<main />' } }
@@ -43,6 +44,7 @@ vi.mock('@/components/common/VersionBadge.vue', () => ({ default: { template: '<
 
 const path = '/admin/gutsai-core'
 const market = '/admin/gutsai-market'
+const historyPath = '/admin/gutsai-history'
 const legacy = '/admin/load-balancer'
 enableAutoUnmount(afterEach)
 
@@ -96,6 +98,7 @@ describe('Core entry', () => {
     const { router, links } = await setup(flag)
     expect(router.hasRoute('AdminGutsAiCore')).toBe(false)
     expect(router.hasRoute('AdminGutsAiMarket')).toBe(false)
+    expect(router.hasRoute('AdminGutsAiHistory')).toBe(false)
     expect(links).toHaveLength(0)
   })
 
@@ -105,10 +108,13 @@ describe('Core entry', () => {
     expect(links).toHaveLength(1)
     expect(router.resolve(path).meta).toMatchObject({ requiresAdmin: true, requiresAuth: true })
     expect(router.resolve(market).meta).toMatchObject({ requiresAdmin: true, requiresAuth: true })
+    expect(router.resolve(historyPath).meta).toMatchObject({ requiresAdmin: true, requiresAuth: true })
     await router.push(path)
     expect(router.currentRoute.value.path).toBe(path)
     await router.push(market)
     expect(router.currentRoute.value.path).toBe(market)
+    await router.push(historyPath)
+    expect(router.currentRoute.value.path).toBe(historyPath)
   })
 
   it.each(['user', 'observer', 'anonymous'])('excludes %s from the menu and direct navigation', async role => {
@@ -123,6 +129,9 @@ describe('Core entry', () => {
     await router.push(market)
     expect(router.currentRoute.value.path).toBe(role === 'anonymous' ? '/login' : '/dashboard')
     if (role === 'anonymous') expect(router.currentRoute.value.query.redirect).toBe(market)
+    await router.push(historyPath)
+    expect(router.currentRoute.value.path).toBe(role === 'anonymous' ? '/login' : '/dashboard')
+    if (role === 'anonymous') expect(router.currentRoute.value.query.redirect).toBe(historyPath)
     await router.push(legacy)
     expect(router.currentRoute.value.path).toBe(role === 'anonymous' ? '/login' : '/dashboard')
     expect(fixture.loadLegacy).not.toHaveBeenCalled()

@@ -13,6 +13,10 @@ import (
 	"testing"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	"github.com/Wei-Shaw/sub2api/internal/gutsai/history"
+	"github.com/Wei-Shaw/sub2api/internal/gutsai/market"
+	"github.com/Wei-Shaw/sub2api/internal/gutsai/profile"
+	"github.com/Wei-Shaw/sub2api/internal/gutsai/rehearsal"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
@@ -24,7 +28,16 @@ func adminPolicyMarker(c *gin.Context) { c.Next() }
 // future RegisterFooRoutes containing admin APIs cannot escape the focused
 // routes-package contract tests just because it uses a new registrar.
 func TestAdminRoutePolicyFullRouterParity(t *testing.T) {
-	t.Setenv("GUTSAI_PROFILE", "core") // Include opt-in routes in the complete review tree.
+	for _, key := range []string{history.FileEnv, market.FileEnv, rehearsal.FileEnv} {
+		t.Setenv(key, "")
+	}
+	t.Run("original", func(t *testing.T) { checkAdminRoutePolicyFullRouter(t, profile.Original) })
+	t.Run("core", func(t *testing.T) { checkAdminRoutePolicyFullRouter(t, profile.Core) })
+}
+
+func checkAdminRoutePolicyFullRouter(t *testing.T, p profile.Profile) {
+	t.Helper()
+	t.Setenv(profile.Env, string(p))
 	gin.SetMode(gin.TestMode)
 	h := &handler.Handlers{}
 	fill := func(v reflect.Value) {
@@ -48,6 +61,11 @@ func TestAdminRoutePolicyFullRouterParity(t *testing.T) {
 	require.NoError(t, err)
 	expected := map[string]bool{}
 	for _, row := range rows {
+		// The reviewed inventory includes opt-in routes. The original router
+		// must still have every other entry and must not expose any Core API.
+		if p == profile.Original && strings.HasPrefix(row[1], "/api/v1/admin/gutsai-core/") {
+			continue
+		}
 		if row[3] == "admin" {
 			expected[row[0]+" "+row[1]] = true
 		}

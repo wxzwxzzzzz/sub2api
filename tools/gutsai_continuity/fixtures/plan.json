@@ -1,0 +1,400 @@
+{
+  "format": "continuity-plan-v1",
+  "classification": "synthetic",
+  "start": "2024-02-01T00:00:00Z",
+  "end": "2024-02-04T00:00:00Z",
+  "sources": {
+    "legacy": {
+      "version": "2.30.2",
+      "start": "2024-02-01T00:00:00Z",
+      "end": "2024-02-03T00:00:00Z",
+      "subjects": [
+        {
+          "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5",
+          "keys": [
+            "fd7b2928383fdb584cbbc67aff203efbb5951db4106aa5c7d1ea388517fba116"
+          ]
+        }
+      ],
+      "domains": {
+        "proxies": {
+          "table": "proxies",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "af55d93b5753870c09bec96d0c126206d1040c3d3d71ac261dd9d5d939a634fb"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "1d2ecf89029618f887abb69d863fd140b4603b9d0e9378c22cf9789a96f384f0"
+            }
+          ]
+        },
+        "channels": {
+          "table": "channels",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "27b39eb1c2d3b2245deac37fde35c0b6a2907d6dc430a97a4ac054a3c63b5dff"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "17240f71433b19760feb34269f1758f713bacadc24ccea642e831ca0b4d824df"
+            }
+          ]
+        },
+        "groups": {
+          "table": "groups",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "91e57e088d9697478c2bb499f304148567cde29336cffd76f56998dd5e3c3102"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "33aecea5870190fa58d92e9b5ad8e35f4b2d44c8854977644e985356380fc3eb"
+            }
+          ]
+        },
+        "accounts": {
+          "table": "accounts",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "1f23a4643b504c711c2d1a2573baa4c07939ca617056938ce2616ab929eb91ac"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "ee906bc99fc2d72689539a1a0f0449fe2cb05e2df8cfed02e1f6231cacf28954"
+            }
+          ]
+        },
+        "quota_samples": {
+          "table": "channel_monitor_histories",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "5083a60c711cc25ecbc383c725850c9513f47f3a805078170b63937aedad511a"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "9617e393a5c47135314d2caeacd005c853fb7d12c584ef7afa3d5add46f18cd0"
+            }
+          ]
+        },
+        "market": {
+          "table": "independent_market_archive",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "ef8acad33c6ee83bf4e2d994e76af2047767de34bc5f5c58d138a91e1809a2ef"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "408fa46ab0ddc9394bbbc7d80ce0409524aae1b41c79d8e20ea2838ea5a8f8d7"
+            }
+          ]
+        },
+        "ops_logs": {
+          "table": "ops_system_logs",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "c5cc4b6bed07f46057a3ee22a4eedec2a782573a3f9b3bdb90bbd38664437ded"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "00dd65c2f51938a6aa014acd94ce19fcd9827e98b9f932121c805a8134f3414e"
+            }
+          ]
+        },
+        "usage": {
+          "table": "usage_logs",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "c7d27737c1ef25e982f06977a610dfbbebe8696f679606b2c67086741ddc1b20"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "9f139e8ce88bc0976dcb1a30370089bf823fcbfaf877389218108eb80f3504a4"
+            }
+          ]
+        },
+        "payment": {
+          "table": "payment_orders",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "count": 1,
+              "sha256": "67f07a60af27cb0aaa51c2ebdb8758659dcad38ee41183bf3788c0021bd218f9"
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "7e4f7de2aabf0934dc735b79daefa3ecf966b024f6dc7c5163dc1848920b9569"
+            }
+          ]
+        }
+      }
+    },
+    "lite": {
+      "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "start": "2024-02-02T00:00:00Z",
+      "end": "2024-02-04T00:00:00Z",
+      "subjects": [
+        {
+          "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5",
+          "keys": [
+            "fd7b2928383fdb584cbbc67aff203efbb5951db4106aa5c7d1ea388517fba116"
+          ]
+        }
+      ],
+      "domains": {
+        "proxies": {
+          "table": "proxies",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "e944e9ba9239a06258b411b00690337805797b1359524c7c8382da922102d17e"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "e98b2a2ac2ab5397d5af89bd805c5cfdd2b582269b777dc288f0ec41c2cacb9d"
+            }
+          ]
+        },
+        "channels": {
+          "table": "channels",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "31894f6ad6bc36b0e29ca00f1d67ad44c36eacd34d2a077047363f63004669bc"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "3b1c72a39af2831696cf8ec8b8ca2e859bc85754702941fe458a90444abb1cb3"
+            }
+          ]
+        },
+        "groups": {
+          "table": "groups",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "1eefcd41db4b23b4210f80e8b79b2fb6889ddbb52d255ed77b374da2947cfe74"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "69f925be1bcd9d8e6e7395a20cd16856831c85211a8250f72ed1a27ea6e668b6"
+            }
+          ]
+        },
+        "accounts": {
+          "table": "accounts",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "47f1eb2fcc3febb5dee759e66f0ed9144b0cad26e551186aeba7ebeaf2bf6112"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "621e248122acbfdd440eec06e0a5a0136dfd918053eb0f92b436de1719bb2f3c"
+            }
+          ]
+        },
+        "quota_samples": {
+          "table": "lite_quota_samples",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "4b67e4a26dd87571bcb82a81f19b97202f369a0a7fb31c8dcd776a9a6aa5714d"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "a4f2b0a066e23331fb189538307e9e83fa18652b19bc1ff12f8fecf1b133d370"
+            }
+          ]
+        },
+        "market": {
+          "table": "procurement_prices",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "d159196b6c413e82473d95a56cf65bdf463a6c59b403ed109be7adc425b5ea64"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "29b0e247ad2895029482f9b481177ba55ff7d50a42edd1ea51c169fa4bb02a99"
+            }
+          ]
+        },
+        "ops_logs": {
+          "table": "ops_system_logs",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "6c9cd79a4d800388481beb4348f513e5d3f10e54d4ba9d211481394a359e6650"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "4660dec6047033d271974e3a9af249d60e1e633e219e6e7af81717605b85b8f5"
+            }
+          ]
+        },
+        "usage": {
+          "table": "usage_logs",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 2,
+              "sha256": "ca44996f54a5a49ce43830b5329bd7e53763e2dee36b943bf139d2ce9ff1dca6"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "b9a5f5ed2a60aefbb5c0b66b00593e52a343bb641e32d9ffe14f08ab385eb282"
+            }
+          ]
+        },
+        "payment": {
+          "table": "payment_orders",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "count": 1,
+              "sha256": "b871021b6f21ecece42200d988e34e3ea0c2eccddd12c0b88de7d40f272487c0"
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "count": 1,
+              "sha256": "605a26bea3506fe48e46c8ce8726f3d1c2b0cd56ba1841854f06e4bca77dfd3a"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "cross_source": {
+    "proxies": {
+      "links": [
+        "8d284c6a4324d0eecfb4a9f7119f37d553ebb11aa78f5c922ce4b013b927d6b7"
+      ],
+      "distinct": 3
+    },
+    "channels": {
+      "links": [
+        "e2993bad06ba56ea65078e76569b6bdac748ea20bc9a9eb44377d9b76b4f082a"
+      ],
+      "distinct": 3
+    },
+    "groups": {
+      "links": [
+        "1a71c3fa529a94d35ee0503b5f3374eaa0eb2e2df6c79ce61ec10130b46ef3d7"
+      ],
+      "distinct": 3
+    },
+    "accounts": {
+      "links": [
+        "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851"
+      ],
+      "distinct": 3
+    },
+    "quota_samples": {
+      "links": [
+        "2540f8dc77a5a523ed91c2c64c878992c37079086d480b6cc12a4526fefa8bb8"
+      ],
+      "distinct": 3
+    },
+    "market": {
+      "links": [
+        "abb929a07f66bf2f48d1e94905f3688192cfb988fa5da11bb8666456a17b558e"
+      ],
+      "distinct": 3
+    },
+    "ops_logs": {
+      "links": [
+        "66bec547ffd3d78f2df6d064c05d668f5e245b2e555b9c54ddd7632e44393c6c"
+      ],
+      "distinct": 3
+    },
+    "usage": {
+      "links": [
+        "b50f978ede3ec591902009d0457792b9d24416210dca45b4aa17e1dd2df7d0a8"
+      ],
+      "distinct": 4
+    },
+    "payment": {
+      "links": [
+        "c94a362de34e1e833860257d27298cf96f9cc45bb794c39375bca83791cc90d1"
+      ],
+      "distinct": 3
+    }
+  }
+}

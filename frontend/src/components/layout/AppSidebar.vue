@@ -31,7 +31,26 @@
 
     <FeatureSearch v-if="isAdmin || showCustomerNavigation" :items="searchNavItems" :collapsed="sidebarCollapsed" @navigate="handleMenuItemClick" />
 
-    <CustomerSidebarSummary v-if="showCustomerNavigation && !authStore.isSimpleMode && !sidebarCollapsed" :show-purchase="flagPayment() !== false" @navigate="handleMenuItemClick" />
+    <template v-if="showCustomerNavigation && !authStore.isSimpleMode && !sidebarCollapsed">
+      <CustomerSidebarSummary v-if="!coreEnabled" :show-purchase="flagPayment() !== false" @navigate="handleMenuItemClick" />
+      <!-- The original summary always offers either a purchase or a redemption. -->
+      <router-link
+        v-else-if="authStore.user"
+        to="/usage"
+        class="mx-3 mb-3 flex shrink-0 flex-col gap-2 rounded-xl border border-gray-200 p-3 text-sm dark:border-dark-700"
+        @click="handleMenuItemClick('/usage')"
+      >
+        <span class="flex justify-between gap-1">
+          {{ t('nav.customerSummary.balance') }}
+          <strong class="tabular-nums">{{ summaryMoney(authStore.user.balance) }}</strong>
+        </span>
+        <span class="flex justify-between gap-1">
+          {{ t('nav.customerSummary.today') }}
+          <strong class="tabular-nums">{{ summaryMoney(coreSummary?.stats.value?.today_actual_cost) }}</strong>
+        </span>
+        <span class="text-center text-primary-600 dark:text-primary-400">{{ t('nav.customerSummary.usageButton') }}</span>
+      </router-link>
+    </template>
 
     <!-- Navigation -->
     <nav ref="sidebarNavRef" class="sidebar-nav scrollbar-hide">
@@ -279,7 +298,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore, useSupportTicketStore } from '@/stores'
@@ -299,6 +318,8 @@ import { filterSmartOpsSidebar, smartOpsMenuPath } from '@/utils/smartOpsSidebar
 import { NEW_FEATURE_NOTICES } from '@/constants/newFeatureNotices'
 import { useSiteColorMode } from '@/composables/useSiteTheme'
 import { coreEnabled, coreNoticeId, corePath, coreTitle } from '@/features/gutsai/entry'
+import { coreSidebarBlocked, coreSidebarSearch } from '@/features/gutsai/sidebar'
+import { useCustomerSummary } from '@/composables/useCustomerSummary'
 
 interface NavItem {
   path: string
@@ -329,6 +350,7 @@ interface NavItem {
 function applyFeatureFlags(items: NavItem[]): NavItem[] {
   const out: NavItem[] = []
   for (const item of items) {
+    if (coreEnabled && coreSidebarBlocked(item.path)) continue
     if (item.featureFlag && item.featureFlag() === false) continue
     if (item.children) {
       out.push({ ...item, children: applyFeatureFlags(item.children) })
@@ -355,6 +377,25 @@ const isAdmin = computed(() => authStore.isAdmin)
 // Observers keep their personal pages alongside scoped account management.
 const showCustomerNavigation = computed(() => !isAdmin.value && !appStore.backendModeEnabled)
 const sidebarNavRef = ref<HTMLElement | null>(null)
+
+const coreSummary = shallowRef<ReturnType<typeof useCustomerSummary>>()
+if (coreEnabled) {
+  watch(
+    () => showCustomerNavigation.value && !authStore.isSimpleMode && !sidebarCollapsed.value && authStore.user?.id,
+    userId => {
+      if (!userId) return
+      coreSummary.value ??= useCustomerSummary()
+      void coreSummary.value.refresh()
+    },
+    { immediate: true }
+  )
+}
+
+function summaryMoney(value: number | undefined) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—'
+  return '$' + new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(value)
+}
+
 // Follows the real `dark` class on <html>; main.ts applies the saved choice or the site default.
 const { isDark, toggle: toggleTheme } = useSiteColorMode()
 
@@ -1103,15 +1144,21 @@ const adminNavItems = computed((): NavItem[] => {
 })
 
 // Use exactly the visible navigation, including the personal section only when shown.
-const searchNavItems = computed(() => isAdmin.value ? [
-  ...adminNavItems.value,
-  ...(authStore.isSimpleMode ? [] : personalNavItems.value)
-] : showCustomerNavigation.value ? [
-  ...(authStore.isObserver ? [{ path: '/admin/accounts', label: t('nav.accounts'), icon: GlobeIcon }] : []),
-  ...customerNavSections.value.map(section => ({
-    path: `#customer-${section.id}`, label: section.label, expandOnly: true, children: section.items
-  }))
-] : [])
+const searchNavItems = computed(() => {
+  if (isAdmin.value) {
+    const items = [...adminNavItems.value, ...(authStore.isSimpleMode ? [] : personalNavItems.value)]
+    return coreEnabled
+      ? coreSidebarSearch(items, t, locale.value, appStore.cachedPublicSettings?.model_plaza_mode)
+      : items
+  }
+  if (!showCustomerNavigation.value) return []
+  return [
+    ...(authStore.isObserver ? [{ path: '/admin/accounts', label: t('nav.accounts'), icon: GlobeIcon }] : []),
+    ...customerNavSections.value.map(section => ({
+      path: `#customer-${section.id}`, label: section.label, expandOnly: true, children: section.items
+    }))
+  ]
+})
 
 function toggleSidebar() {
   appStore.toggleSidebar()

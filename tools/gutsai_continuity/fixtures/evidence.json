@@ -1,0 +1,643 @@
+{
+  "format": "continuity-evidence-v1",
+  "classification": "synthetic",
+  "sources": {
+    "legacy": {
+      "version": "2.30.2",
+      "domains": {
+        "proxies": {
+          "table": "proxies",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "b4efafb7c07518506d6b89519456fb859550c3e60c456135f67376c698d5c326",
+                  "digest": "a08b46ecda60b912f7adea6353bd378b2bfac2d8dca53e9ff651083d012241f2",
+                  "refs": {}
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "8d284c6a4324d0eecfb4a9f7119f37d553ebb11aa78f5c922ce4b013b927d6b7",
+                  "digest": "4916304e31ef37bb8f9f8477035eb0d5d75e9985713702ce6d96c96dc98a60a6",
+                  "refs": {}
+                }
+              ]
+            }
+          ]
+        },
+        "channels": {
+          "table": "channels",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "6d93695738eb9ea2ebbd34d1fccaf53c4ac4d5e41ec087f6efe59e43ad69ea9f",
+                  "digest": "e37e1bf43a3900b6ee6c67428796fdce2eff54a19197dcaf8577bb0ffb683bd3",
+                  "refs": {}
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "e2993bad06ba56ea65078e76569b6bdac748ea20bc9a9eb44377d9b76b4f082a",
+                  "digest": "61ac847577e88607bee5cff7a2fceb1b2219fdd51f762c2ff87d293b54b29825",
+                  "refs": {}
+                }
+              ]
+            }
+          ]
+        },
+        "groups": {
+          "table": "groups",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "3f466b866e004e806b365077b117a24ffa034e5e9f30037fcce9a2fe52906bc0",
+                  "digest": "d65b4ceda471e5dd2f809a2fceae88c6d05e373c2b868a6c1f80a9708346c1ec",
+                  "refs": {}
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "1a71c3fa529a94d35ee0503b5f3374eaa0eb2e2df6c79ce61ec10130b46ef3d7",
+                  "digest": "ad847fb348a43a1e3b9876f06f7b528574a57d9bee2520ecb2c77d9338687b9a",
+                  "refs": {}
+                }
+              ]
+            }
+          ]
+        },
+        "accounts": {
+          "table": "accounts",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "7a462c4204443e7da11adf933576163d8be33f664523726e1bfaf47618dabda8",
+                  "digest": "68a3bb760eb4f9dd89b5c55ad0714e69e7775f138f6e8e8e96ae1f1bc2225234",
+                  "refs": {
+                    "proxy": "b4efafb7c07518506d6b89519456fb859550c3e60c456135f67376c698d5c326"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851",
+                  "digest": "a6146dca470187d6ddf50af96f526d8fb624b69287e1a2d6823477730eb522ab",
+                  "refs": {
+                    "proxy": "8d284c6a4324d0eecfb4a9f7119f37d553ebb11aa78f5c922ce4b013b927d6b7"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "quota_samples": {
+          "table": "channel_monitor_histories",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "84e9136ddabdcfcf149a949ccc0e625c0ce5c233372a7db721215d11aa4b2ff2",
+                  "digest": "b27f79955eb3ef3418d21ef3fe2840b6a790befea66f2e308d90a178fa06e4d2",
+                  "refs": {
+                    "account": "7a462c4204443e7da11adf933576163d8be33f664523726e1bfaf47618dabda8"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "2540f8dc77a5a523ed91c2c64c878992c37079086d480b6cc12a4526fefa8bb8",
+                  "digest": "d858ae129acef6c7ee262f7849a57e17eebbbbeedf483ba3ea63a22d7c61f239",
+                  "refs": {
+                    "account": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "market": {
+          "table": "independent_market_archive",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "77a318b85aaa387312fca5d58dc038e9e718d965e9e4f8b54d974232085e985e",
+                  "digest": "e74d556d3b619ddd7f4d0c82147f0f1b8d5cd08e90d59fb5125e67c654e3b038",
+                  "refs": {}
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "abb929a07f66bf2f48d1e94905f3688192cfb988fa5da11bb8666456a17b558e",
+                  "digest": "587c3206096269e1813d7464918f73753b9156dec4e6d070a7689386d7b2def4",
+                  "refs": {}
+                }
+              ]
+            }
+          ]
+        },
+        "ops_logs": {
+          "table": "ops_system_logs",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "a9163904e9f28ee157f957c74e1537f0d94b8c41827df7abbd171863faaa1e78",
+                  "digest": "cbfe3b907b5f4c6165d87767f5ed3c7f8dc310f28d85830129082580c9f799e1",
+                  "refs": {
+                    "account": "7a462c4204443e7da11adf933576163d8be33f664523726e1bfaf47618dabda8"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "66bec547ffd3d78f2df6d064c05d668f5e245b2e555b9c54ddd7632e44393c6c",
+                  "digest": "ad9e965ba5ca5e3a2c754f70765d20e227529f8d16e663432bf0753561d9b211",
+                  "refs": {
+                    "account": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "table": "usage_logs",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "cce55bf211bb5849e640fc28a794e3cd94b8df240ad7f837aaa1d0166a90280b",
+                  "digest": "eb516e13d1836599b49be14d4a6a7eccdae59b60b7ab631b57a05881027f8a4c",
+                  "refs": {
+                    "account": "7a462c4204443e7da11adf933576163d8be33f664523726e1bfaf47618dabda8",
+                    "channel": "6d93695738eb9ea2ebbd34d1fccaf53c4ac4d5e41ec087f6efe59e43ad69ea9f",
+                    "group": "3f466b866e004e806b365077b117a24ffa034e5e9f30037fcce9a2fe52906bc0",
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5",
+                    "key_ref": "fd7b2928383fdb584cbbc67aff203efbb5951db4106aa5c7d1ea388517fba116"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "b50f978ede3ec591902009d0457792b9d24416210dca45b4aa17e1dd2df7d0a8",
+                  "digest": "97b99655eec8f921caf28c417bc72292a759399451ac8ca8d08d2dc11e3e8045",
+                  "refs": {
+                    "account": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851",
+                    "channel": "e2993bad06ba56ea65078e76569b6bdac748ea20bc9a9eb44377d9b76b4f082a",
+                    "group": "1a71c3fa529a94d35ee0503b5f3374eaa0eb2e2df6c79ce61ec10130b46ef3d7",
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5",
+                    "key_ref": "fd7b2928383fdb584cbbc67aff203efbb5951db4106aa5c7d1ea388517fba116"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "payment": {
+          "table": "payment_orders",
+          "segments": [
+            {
+              "start": "2024-02-01T00:00:00Z",
+              "end": "2024-02-02T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-01T00:00:00Z",
+                  "key": "d9a91ddd859282ec5422af3ab6040b4301730dbf0b5c30e958d69cc5028847d5",
+                  "digest": "8c1b03bb0c920e95adc661b222a56633fc37329a65c22fc347adfe4fbf5a9309",
+                  "refs": {
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "c94a362de34e1e833860257d27298cf96f9cc45bb794c39375bca83791cc90d1",
+                  "digest": "6994b3ed0d841ab46a3051b1128918fb01d9e6dbc6275445b29214b8a8ba85da",
+                  "refs": {
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "lite": {
+      "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "domains": {
+        "proxies": {
+          "table": "proxies",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "8d284c6a4324d0eecfb4a9f7119f37d553ebb11aa78f5c922ce4b013b927d6b7",
+                  "digest": "4916304e31ef37bb8f9f8477035eb0d5d75e9985713702ce6d96c96dc98a60a6",
+                  "refs": {}
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "4f84f21797928963e9834e7c9129f1346112e3437fad5619b89220805b7a436a",
+                  "digest": "35e752f67471e07fad93b4b303f2545740c18acee9ccd9663cdb0b080f170ec4",
+                  "refs": {}
+                }
+              ]
+            }
+          ]
+        },
+        "channels": {
+          "table": "channels",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "e2993bad06ba56ea65078e76569b6bdac748ea20bc9a9eb44377d9b76b4f082a",
+                  "digest": "61ac847577e88607bee5cff7a2fceb1b2219fdd51f762c2ff87d293b54b29825",
+                  "refs": {}
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "060b7b77b9a56e12be0dbde432c5c9ab012c6db342e43f568c45af4e967684e0",
+                  "digest": "e9043474f90f427c8b8dcbb7d68496eb01f507db1adc1bad101537614a127d61",
+                  "refs": {}
+                }
+              ]
+            }
+          ]
+        },
+        "groups": {
+          "table": "groups",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "1a71c3fa529a94d35ee0503b5f3374eaa0eb2e2df6c79ce61ec10130b46ef3d7",
+                  "digest": "ad847fb348a43a1e3b9876f06f7b528574a57d9bee2520ecb2c77d9338687b9a",
+                  "refs": {}
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "646dbd44048ead775b180b464ffd412695835d231ea5d96ce67dd9334205ff10",
+                  "digest": "fc07c4995b65a6f4f57827a7cf901cbfd3e92061978e6008fa5163feffa40828",
+                  "refs": {}
+                }
+              ]
+            }
+          ]
+        },
+        "accounts": {
+          "table": "accounts",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851",
+                  "digest": "a6146dca470187d6ddf50af96f526d8fb624b69287e1a2d6823477730eb522ab",
+                  "refs": {
+                    "proxy": "8d284c6a4324d0eecfb4a9f7119f37d553ebb11aa78f5c922ce4b013b927d6b7"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "c3159d4c89f751bc87350e1140896e8dfac871a25bc5901db967bff433f76f98",
+                  "digest": "ad6317f57edf5de78d6141154f0fc7da7a0bf29e2d2c6346d2c64df903fe02b6",
+                  "refs": {
+                    "proxy": "4f84f21797928963e9834e7c9129f1346112e3437fad5619b89220805b7a436a"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "quota_samples": {
+          "table": "lite_quota_samples",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "2540f8dc77a5a523ed91c2c64c878992c37079086d480b6cc12a4526fefa8bb8",
+                  "digest": "d858ae129acef6c7ee262f7849a57e17eebbbbeedf483ba3ea63a22d7c61f239",
+                  "refs": {
+                    "account": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "9f6f38eb1737062d333fa03e087f470a9b13e79e4433bacf8862a00ac091f535",
+                  "digest": "4ea01b57cd94727fba8a039f0e22eb5925f48ecd76047c3aef1071d822b45f9e",
+                  "refs": {
+                    "account": "c3159d4c89f751bc87350e1140896e8dfac871a25bc5901db967bff433f76f98"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "market": {
+          "table": "procurement_prices",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "abb929a07f66bf2f48d1e94905f3688192cfb988fa5da11bb8666456a17b558e",
+                  "digest": "587c3206096269e1813d7464918f73753b9156dec4e6d070a7689386d7b2def4",
+                  "refs": {}
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "3663dda527caef35a09d9a2fc6e21e6b72f12cc61191b00788026da0bd16edf6",
+                  "digest": "dfba25a071c256d55d1c4171732203051fa49063d66ded72fbf69dc90acae3cb",
+                  "refs": {}
+                }
+              ]
+            }
+          ]
+        },
+        "ops_logs": {
+          "table": "ops_system_logs",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "66bec547ffd3d78f2df6d064c05d668f5e245b2e555b9c54ddd7632e44393c6c",
+                  "digest": "ad9e965ba5ca5e3a2c754f70765d20e227529f8d16e663432bf0753561d9b211",
+                  "refs": {
+                    "account": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "0f34e6fe1162efcb170d3e0d6ac2be60626e9f0b6191f7e206353fa77cfdf3ac",
+                  "digest": "768384122f81d815a24d2c172868893ea1cdfc6057a648a23f0716187a41fc45",
+                  "refs": {
+                    "account": "c3159d4c89f751bc87350e1140896e8dfac871a25bc5901db967bff433f76f98"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "usage": {
+          "table": "usage_logs",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "b50f978ede3ec591902009d0457792b9d24416210dca45b4aa17e1dd2df7d0a8",
+                  "digest": "97b99655eec8f921caf28c417bc72292a759399451ac8ca8d08d2dc11e3e8045",
+                  "refs": {
+                    "account": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851",
+                    "channel": "e2993bad06ba56ea65078e76569b6bdac748ea20bc9a9eb44377d9b76b4f082a",
+                    "group": "1a71c3fa529a94d35ee0503b5f3374eaa0eb2e2df6c79ce61ec10130b46ef3d7",
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5",
+                    "key_ref": "fd7b2928383fdb584cbbc67aff203efbb5951db4106aa5c7d1ea388517fba116"
+                  }
+                },
+                {
+                  "id": 3,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "1946259c0603f7cca813a8a8252ae41e6c35fcceea979dff3a1285effa60b30c",
+                  "digest": "97b99655eec8f921caf28c417bc72292a759399451ac8ca8d08d2dc11e3e8045",
+                  "refs": {
+                    "account": "53ab4959df911688a67963b1e34d42849595dd86b83157fd6f7387a934968851",
+                    "channel": "e2993bad06ba56ea65078e76569b6bdac748ea20bc9a9eb44377d9b76b4f082a",
+                    "group": "1a71c3fa529a94d35ee0503b5f3374eaa0eb2e2df6c79ce61ec10130b46ef3d7",
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5",
+                    "key_ref": "fd7b2928383fdb584cbbc67aff203efbb5951db4106aa5c7d1ea388517fba116"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "e144730d2f974c35c77962623b6751b5977c50c95c59be943ba4677d1ab90f7c",
+                  "digest": "e7c44ef42b1ea27a3446aea3f2c6d0641944f21618c7ad95212689d694ff7e1f",
+                  "refs": {
+                    "account": "c3159d4c89f751bc87350e1140896e8dfac871a25bc5901db967bff433f76f98",
+                    "channel": "060b7b77b9a56e12be0dbde432c5c9ab012c6db342e43f568c45af4e967684e0",
+                    "group": "646dbd44048ead775b180b464ffd412695835d231ea5d96ce67dd9334205ff10",
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5",
+                    "key_ref": "fd7b2928383fdb584cbbc67aff203efbb5951db4106aa5c7d1ea388517fba116"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "payment": {
+          "table": "payment_orders",
+          "segments": [
+            {
+              "start": "2024-02-02T00:00:00Z",
+              "end": "2024-02-03T00:00:00Z",
+              "rows": [
+                {
+                  "id": 1,
+                  "at": "2024-02-02T00:00:00Z",
+                  "key": "c94a362de34e1e833860257d27298cf96f9cc45bb794c39375bca83791cc90d1",
+                  "digest": "6994b3ed0d841ab46a3051b1128918fb01d9e6dbc6275445b29214b8a8ba85da",
+                  "refs": {
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5"
+                  }
+                }
+              ]
+            },
+            {
+              "start": "2024-02-03T00:00:00Z",
+              "end": "2024-02-04T00:00:00Z",
+              "rows": [
+                {
+                  "id": 2,
+                  "at": "2024-02-03T00:00:00Z",
+                  "key": "cd251d0453fc9c5b5ef0021b6bf594b110337cee9c380af30b87d32392ef2af6",
+                  "digest": "e1f6a862dd13160f86be3ddfe2e2659cd8ddf0e1359b21e7339c1242a44257d5",
+                  "refs": {
+                    "subject": "ac63fde25b07c0eb02f359cc7ce4f3b97aae3a4fc2809dbed185331a509214a5"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

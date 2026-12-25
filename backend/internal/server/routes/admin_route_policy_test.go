@@ -154,6 +154,7 @@ func policyRoutePermissions(method, path string) string {
 }
 
 func TestAdminRoutePolicyCoverage(t *testing.T) {
+	clearGutsAISnapshotSources(t)
 	t.Setenv("GUTSAI_PROFILE", "core") // Include opt-in routes in the complete review tree.
 	policies := readRoutePolicies(t)
 	var inspected string
@@ -227,12 +228,15 @@ func (r *policyUserRepository) GetByID(context.Context, int64) (*service.User, e
 // at the audit seam after admission: no services, credentials or outbound I/O.
 // Resource/field filtering stays covered by custom_admin_key_access_test.go.
 func TestAdminRoutePolicyAuthenticationContract(t *testing.T) {
+	clearGutsAISnapshotSources(t)
 	t.Setenv("GUTSAI_PROFILE", "core")
-	for _, identity := range []string{"admin", "observer", "restricted", "full", "anonymous"} {
+	for _, identity := range []string{"admin", "user", "observer", "restricted", "full", "anonymous"} {
 		t.Run(identity, func(t *testing.T) {
 			user := &service.User{ID: 9, Role: service.RoleAdmin, Status: service.StatusActive, ObserverGroupIDs: []int64{1}}
 			if identity == "observer" {
 				user.Role = service.RoleObserver
+			} else if identity == "user" {
+				user.Role = service.RoleUser
 			}
 			users := service.NewUserService(&policyUserRepository{user: user}, nil, nil, nil)
 			authService := service.NewAuthService(nil, nil, nil, nil, &config.Config{JWT: config.JWTConfig{Secret: "route-policy-fixture", ExpireHour: 1}}, nil, nil, nil, nil, nil, nil, nil, nil)
@@ -240,7 +244,7 @@ func TestAdminRoutePolicyAuthenticationContract(t *testing.T) {
 			settings.SetScopedAdminKeyRepository(&scopedRouteKeys{})
 			header, credential := "Authorization", ""
 			switch identity {
-			case "admin", "observer":
+			case "admin", "user", "observer":
 				token, err := authService.GenerateToken(context.Background(), user)
 				require.NoError(t, err)
 				credential = "Bearer " + token
@@ -264,7 +268,9 @@ func TestAdminRoutePolicyAuthenticationContract(t *testing.T) {
 				{"GET", "/api/v1/admin/settings", false, false, true},
 				{"GET", "/api/v1/admin/settings/admin-api-keys", false, false, false},
 				{"GET", "/api/v1/admin/accounts/data", true, false, true},
+				{"GET", "/api/v1/admin/gutsai-core/history", false, false, true},
 				{"GET", "/api/v1/admin/gutsai-core/market", false, false, true},
+				{"GET", "/api/v1/admin/gutsai-core/rehearsal", false, false, true},
 				{"GET", "/api/v1/admin/gutsai-core/status", false, false, true},
 				{"POST", "/api/v1/admin/system/restart", false, false, true},
 				{"GET", "/api/v1/admin/payment/orders", false, false, true},
