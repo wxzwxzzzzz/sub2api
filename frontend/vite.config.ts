@@ -81,13 +81,21 @@ function injectPublicSettings(backendUrl: string): Plugin {
 export default defineConfig(({ mode }) => {
   // 加载环境变量
   const env = loadEnv(mode, process.cwd(), '')
+  const coreProfile = env.VITE_GUTSAI_CORE === 'true'
+  // Core is mounted behind Caddy at /sub/. Vite's base must match the public
+  // prefix because the proxy strips /sub before forwarding to the Go server.
+  // Keep the default profile root-mounted so the upstream deployment remains
+  // unchanged.
+  const siteBase = env.VITE_SITE_BASE || (coreProfile ? '/sub/' : '/')
+  const apiBase = env.VITE_API_BASE_URL || (coreProfile ? '/sub/api/v1' : '/api/v1')
   const backendUrl = env.VITE_DEV_PROXY_TARGET || 'http://localhost:8080'
   const devPort = Number(env.VITE_DEV_PORT || 3000)
 
   return {
+    base: siteBase,
     plugins: [
       vue(),
-      gutsaiProfile(env.VITE_GUTSAI_CORE === 'true'),
+      gutsaiProfile(coreProfile),
       checker({
         vueTsc: true
       }),
@@ -101,6 +109,9 @@ export default defineConfig(({ mode }) => {
     }
   },
   define: {
+    // Keep the Core console's API requests under /sub so Caddy sends them to
+    // Core instead of the New API root routes.
+    'import.meta.env.VITE_API_BASE_URL': JSON.stringify(apiBase),
     // 启用 vue-i18n JIT 编译，在 CSP 环境下处理消息插值
     // JIT 编译器生成 AST 对象而非 JS 代码，无需 unsafe-eval
     __INTLIFY_JIT_COMPILATION__: true

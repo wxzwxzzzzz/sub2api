@@ -52,7 +52,7 @@ ARG GUTSAI_PROFILE
 RUN set -eu; \
     case "${GUTSAI_PROFILE:-}" in \
       "") export VITE_GUTSAI_CORE=false ;; \
-      core) export VITE_GUTSAI_CORE=true ;; \
+      core) export VITE_GUTSAI_CORE=true VITE_SITE_BASE=/sub/ VITE_API_BASE_URL=/sub/api/v1 ;; \
       *) echo "GUTSAI_PROFILE must be empty or core" >&2; exit 1 ;; \
     esac; \
     pnpm run build; \
