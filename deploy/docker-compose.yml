@@ -8,6 +8,8 @@
 #   4. Access: http://localhost:8080
 #
 # Configure via environment variables or the persistent /app/data/config.yaml.
+# The application image is a locally preloaded, explicitly tagged GutsAi Core
+# image. It intentionally does not default to the upstream GHCR latest tag.
 # No Setup Wizard needed - the system auto-initializes on first run.
 # =============================================================================
 
@@ -16,7 +18,10 @@ services:
   # Sub2API Application
   # ===========================================================================
   sub2api:
-    image: ghcr.io/ranxi2001/sub2api:latest
+    # Override both values for a candidate or rollback image. The image must
+    # already exist locally because pull_policy=never prevents an implicit pull.
+    image: "${SUB2API_IMAGE_REPOSITORY:-sub2api}:${SUB2API_IMAGE_TAG:-core}"
+    pull_policy: never
     container_name: sub2api
     restart: unless-stopped
     # Allow HTTP drain and billing cleanup to finish before the container is killed.
@@ -40,6 +45,11 @@ services:
       # in config.yaml.
       # - ./codex-instructions.md.tmpl:/app/data/codex-instructions.md.tmpl:ro
     environment:
+      # Must match the image built by deploy/build_image.sh. This also makes a
+      # wrong-profile image fail closed instead of silently serving the default
+      # panel.
+      - GUTSAI_PROFILE=core
+
       # =======================================================================
       # Auto Setup (REQUIRED for Docker deployment)
       # =======================================================================

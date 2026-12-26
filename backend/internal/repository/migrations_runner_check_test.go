@@ -120,6 +120,35 @@ func TestCheckMigrationsFSRejectsUnknownHistory(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
+func TestCheckMigrationsFSRecognizesHistoricalForkJournal(t *testing.T) {
+	for name, checksum := range historicalForkMigrations {
+		t.Run(name, func(t *testing.T) {
+			db, mock, err := sqlmock.New()
+			require.NoError(t, err)
+			defer func() { _ = db.Close() }()
+			expectReadOnlyMigrationCheck(mock)
+			mock.ExpectQuery("SELECT filename, checksum FROM schema_migrations").
+				WillReturnRows(sqlmock.NewRows([]string{"filename", "checksum"}).AddRow(name, checksum))
+			mock.ExpectRollback()
+			require.NoError(t, checkMigrationsFS(context.Background(), db, fstest.MapFS{}))
+			require.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
+}
+
+func TestCheckMigrationsFSRejectsHistoricalForkChecksumDrift(t *testing.T) {
+	const name = "247_scoped_admin_api_keys.sql"
+	db, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer func() { _ = db.Close() }()
+	expectReadOnlyMigrationCheck(mock)
+	mock.ExpectQuery("SELECT filename, checksum FROM schema_migrations").
+		WillReturnRows(sqlmock.NewRows([]string{"filename", "checksum"}).AddRow(name, "drift"))
+	mock.ExpectRollback()
+	require.ErrorContains(t, checkMigrationsFS(context.Background(), db, fstest.MapFS{}), "historical fork migration "+name+" checksum mismatch")
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
 func TestCheckMigrationsFSBusyLock(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)

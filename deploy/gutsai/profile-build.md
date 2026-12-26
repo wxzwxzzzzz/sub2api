@@ -9,10 +9,37 @@
 
 在仓库根目录按需选择一种本机构建。构建需要已有的依赖缓存或可用的依赖源。
 
+二开交付统一使用 `deploy/build_image.sh`，它会强制传入
+`GUTSAI_PROFILE=core`，并默认生成本地镜像 `sub2api:core`：
+
 ~~~sh
-docker build -f Dockerfile -t sub2api:local .
-docker build -f Dockerfile --build-arg GUTSAI_PROFILE=core -t sub2api:core-local .
+./deploy/build_image.sh
+./deploy/build_image.sh --image-repository sub2api --tag core-20261225
 ~~~
+
+也可以用环境变量显式指定同一组参数：
+
+~~~sh
+SUB2API_IMAGE_REPOSITORY=sub2api SUB2API_IMAGE_TAG=core-20261225 \
+  ./deploy/build_image.sh
+~~~
+
+`deploy/docker-compose.yml` 默认使用
+`${SUB2API_IMAGE_REPOSITORY:-sub2api}:${SUB2API_IMAGE_TAG:-core}`，并设置
+`pull_policy: never`。因此 Compose 不会悄悄拉取 `ghcr.io` 上游 `latest`；镜像
+不存在时会直接失败，等待明确预载或手工导入，而不是换成未知版本。启动时还会
+显式传入 `GUTSAI_PROFILE=core`，镜像和运行配置不匹配时由应用启动检查拒绝服务。
+
+候选版本和回滚都使用明确的、已经构建为 Core 的 image/tag：
+
+~~~sh
+SUB2API_IMAGE_REPOSITORY=sub2api SUB2API_IMAGE_TAG=core-previous \
+  docker compose -f deploy/docker-compose.yml config
+~~~
+
+确认镜像已在目标机本地存在后，再使用同样的两个参数启动。若镜像存放在远程
+仓库，也必须先由运维人员按完整 tag 或 digest 明确执行 `docker pull`，然后再
+启动 Compose；Compose 本身不会代为拉取。这样保留了可审计的候选版本与回滚点。
 
 运行时沿用镜像默认值。运行时改变 Vite 变量无法重编前端。需要切换模式时重新构建对应的镜像。这个开关不改变 `runtime.role`、计费模式、调度策略或发布流程。
 

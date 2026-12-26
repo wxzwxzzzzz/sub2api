@@ -143,6 +143,19 @@ var renamedMigrations = map[string]renamedMigration{
 	"024_add_gemini_tier_id.sql":                            {previousName: "017_add_gemini_tier_id.sql", fileChecksum: "bcf6e0023649eb6d693a78744eb9b8016704f713488c23f27d4caeb3e6a6d4d0", checksum: "f05d07557ab8a33379ab3b374cde6bb7f0df363824914de59a613a875f1ca097", equivalent: false},                           // 48764e15a
 }
 
+// historicalForkMigrations contains journal entries written by the older
+// enhanced Sub2API fork.  Those files were valid in that fork but are not
+// shipped by the current source tree.  They are intentionally recognized only
+// with their exact recorded checksum: the current binary must not silently
+// accept an arbitrary future/foreign migration.  The SQL effects are already
+// present in the imported legacy schema, so these entries remain historical
+// journal facts and are not re-executed.
+var historicalForkMigrations = map[string]string{
+	"246_enable_gemini_image_generation_groups.sql": "87267be7ab657173768989e2b0b105c5569c5930a7f1ed124f4cf81e5198297c",
+	"247_scoped_admin_api_keys.sql":                 "03445774e2dfad32da9e23279193d1bca02953896bc3d3b8a87ba0b36b6ed577",
+	"248_group_image_count_billing.sql":             "a872dde339b19f311feb5fa6fd85c8ff7b11d69794c35a18e2086d9846b3499c",
+}
+
 func (r renamedMigration) checkHistory(name, recordedChecksum string) error {
 	if recordedChecksum != r.checksum {
 		return fmt.Errorf("migration %s checksum mismatch for previous name %s (db=%s expected=%s)",
@@ -280,6 +293,13 @@ func checkMigrationsFS(ctx context.Context, db *sql.DB, fsys fs.FS) error {
 	var unknown []string
 	for name := range applied {
 		if !recognized[name] {
+			if expected, ok := historicalForkMigrations[name]; ok {
+				if applied[name] != expected {
+					return fmt.Errorf("historical fork migration %s checksum mismatch (db=%s expected=%s)", name, applied[name], expected)
+				}
+				recognized[name] = true
+				continue
+			}
 			unknown = append(unknown, name)
 		}
 	}

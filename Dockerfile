@@ -26,6 +26,11 @@ FROM --platform=${BUILDPLATFORM} ${NODE_IMAGE} AS frontend-builder
 ARG NPM_CONFIG_REGISTRY
 
 WORKDIR /app/frontend
+# tree-sitter-batch is a locked native dependency. Keep the container build
+# reproducible on fresh Alpine images instead of relying on a host toolchain.
+RUN apk add --no-cache python3 make g++
+# vue-tsc/Vite need more than Node's default heap for the full Core console.
+ENV NODE_OPTIONS=--max-old-space-size=4096
 
 # Install pnpm (pinned to v9 to match CI and keep builds reproducible)
 RUN corepack enable && corepack prepare pnpm@9 --activate

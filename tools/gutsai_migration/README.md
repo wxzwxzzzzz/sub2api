@@ -1,54 +1,182 @@
-# Lite → Core 离线迁移预检
+# GutsAi PostgreSQL restore rehearsal
 
-使用 Python 3.10+ 标准库。输入为本机两套**源码迁移目录**和可选的合成或脱敏汇总 JSON。命令只读文件并向标准输出打印 JSON，不连接数据库、Redis 或网络，不执行 SQL，不改迁移记录，也不切流量。请在稳定的本地源码快照上运行。
+`restore_rehearsal.py` is a **local-only rehearsal tool** for the two source
+`pg_dump -Fc` files used by the Sub2API data merge. It is deliberately not a
+production migration tool and it does not import into New API or any existing
+database.
 
-## 本地运行
+## Safety guarantees
 
-在仓库根目录执行。下面两个目录变量分别指向两个版本的 `backend/migrations`。
+- Only `localhost`, `127.0.0.1`, `::1`, or an explicit Unix socket path are
+  accepted. Public/private remote hosts, `hostaddr`, `service`, and multi-host
+  libpq targets are rejected.
+- The tool creates new, generated database names and never uses `DROP` on an
+  existing target except the generated rehearsal names.
+- It uses local `pg_restore` and `psql` first. Docker is not required, so it
+  also works on macOS when Docker Desktop has no running daemon.
+- Successful rehearsals drop their temporary databases by default. A failed
+  run attempts the same cleanup and prints manual `DROP DATABASE` statements if
+  cleanup itself fails.
+- `--dry-run` validates each custom-format dump with `pg_restore --list` and
+  prints the plan. It creates no database and runs no restore.
+- Execute mode performs a read-only preflight before creating anything. It
+  checks whether local `psql` can run `SELECT 1`, reports Docker CLI/daemon
+  availability as an optional fallback, and gives a macOS-specific advisory
+  when shared-memory errors may be kernel limits rather than disk exhaustion.
+  A failed PostgreSQL probe blocks execution; Docker being unavailable does
+  not, because Docker is not required by this tool.
 
-```sh
-python3 -IB tools/gutsai_migration/preflight.py --lite "$LITE_SQL" --core "$CORE_SQL" --summary
+The local PostgreSQL instance still must be a disposable/local rehearsal
+instance. Do not point `PGHOST`, `PGHOSTADDR`, or `--admin-dsn` at a production
+machine. The script rejects remote endpoints, but it cannot know whether a
+local PostgreSQL instance contains unrelated production data.
+
+## Prerequisites
+
+Install PostgreSQL client tools so these commands are available:
+
+```bash
+which pg_restore psql
 ```
 
-省略 `--summary` 可查看逐文件清单。完整输出包含文件名和摘要，不含绝对路径、SQL 正文和输入快照的数值。仅向工具提供可公开的迁移文件名，其他情况用 `--summary`。
+The caller must have permission to create/drop databases on the local
+maintenance instance. Credentials are taken from normal libpq environment
+variables (`PGUSER`, `PGPASSWORD`, `PGPORT`, and so on); passwords are not
+accepted as command-line arguments by this tool.
 
-用随附夹具核对 CLI。第一个命令有意触发同号不同名，退出码为 1。第二个命令运行合成回归。
+## Dry-run first
 
-```sh
-python3 -IB tools/gutsai_migration/preflight.py \
-  --lite tools/gutsai_migration/fixtures/lite \
-  --core tools/gutsai_migration/fixtures/core \
-  --snapshot tools/gutsai_migration/fixtures/synthetic.json
-python3 -IB -m unittest discover -v -s tools/gutsai_migration
+```bash
+python3 tools/gutsai_migration/restore_rehearsal.py \
+  --dry-run \
+  --dump old=/absolute/path/sub2api-2.30.2.dump \
+  --dump lite=/absolute/path/sub2api-lite.dump
 ```
 
-| 退出码 | 含义 |
-| --- | --- |
-| 0 | `no_static_findings`，两个源码目录的迁移文件名与原始字节摘要一致，已提供的汇总没有触发拒绝项。缺少快照时明确标为 `not_provided`。 |
-| 1 | `blocked`，源码清单有差异或汇总存在风险。逐项人工核对，保留原编号及文件。 |
-| 2 | `invalid_input`，参数、目录、SQL 文件或快照不合法，不能得出结论。 |
+The output is JSON and includes the dump TOC entry count, the generated target
+database names, the local-only connection decision, and `writes: []`.
 
-**任何退出码均保持 `static_only: true`、`migration_ready: false`。** 实际迁移还需核对两端迁移账本、数据库结构及约束、身份映射、账务单位和去重历史，在隔离副本上完成迁移与回退演练。
+To include a read-only environment report in the dry-run:
 
-## 源码比对口径
+```bash
+python3 tools/gutsai_migration/restore_rehearsal.py \
+  --dry-run --diagnose-env \
+  --dump old=/absolute/path/sub2api-2.30.2.dump \
+  --dump lite=/absolute/path/sub2api-lite.dump
+```
 
-- 只匹配目录第一层的 `*.sql`，忽略说明文档和子目录。文件名限 ASCII 字母、数字、点、下划线和短横线，首字符不能是点或短横线，扩展名须为小写。拒绝空目录、空白 SQL、符号链接目录或文件、非普通文件。输入路径的上级目录须可信。
-- 完整文件名是唯一匹配键。`identical` 为同名同 SHA-256，`different` 为同名异 SHA-256，`lite_only` 和 `core_only` 分别为两侧独有。按文件原始字节计算，换行或末尾空白变化也会报告。实际迁移执行器可能先去首尾空白或规范化换行，源码摘要不可写入数据库迁移表。每侧目录摘要来自按文件名排序、逐行拼接的 `SHA256  文件名`，每行以 LF 结束。
-- `same_number_different_names` 只提示可能的同号异义。以开头连续数字分组，忽略前导零，保留 `001a`、`001b` 等全部文件。两侧均有此编号且文件名集合不等时列出一组。`both_have_unmatched_names` 只统计双方在该编号下各有独有文件的组。其余可能只是某一侧追加文件。无数字前缀的文件仍参与完整文件名比对。
-- `possible_renames` 列出仅 Lite 有的文件及其仅 Core 有的同摘要候选。以上提示不参与四类文件总数相加，也不会自动判定迁移语义等价、合并、放行或改名。
+The report does not claim a restore is possible when PostgreSQL is offline.
+On macOS, `could not create shared memory segment` followed by `No space left
+on device` is explicitly surfaced as a shared-memory diagnostic; it is not
+silently relabeled as a successful disk check. Docker daemon failures are also
+reported with a remediation hint and never trigger a remote connection.
 
-## 可选汇总
+## Execute a disposable local rehearsal
 
-合成汇总使用 [synthetic.json](fixtures/synthetic.json) 中的字段。UTF-8，最大 16 KiB。版本为整数 `1`，`kind` 仅允许 `synthetic` 或 `redacted`。计数须为非负 64 位有符号整数，核验结果须为 JSON 布尔值。拒绝缺字段、额外字段、重复键、类型错误及唯一数高于总数。不得输入连接串、请求 ID、API Key、账户、原始日志、备份或明细数据。
+```bash
+PGHOST=/tmp/postgres \
+PGUSER=postgres \
+python3 tools/gutsai_migration/restore_rehearsal.py \
+  --dump old=/absolute/path/sub2api-2.30.2.dump \
+  --dump lite=/absolute/path/sub2api-lite.dump \
+  --prefix gutsai_rehearsal
+```
 
-`redacted` 汇总另需 `attestation` 对象，其中 `source_snapshot_verified`、`original_ids_verified`、`time_watermarks_verified`、`amount_usage_reconciled`、`settlements_resolved` 均为布尔值。分别声明来源快照、原编号映射、时间水位、金额用量和活动结算任务是否已经独立核验，任一未核验都在汇总检查中报告。声明无法替代对真实数据的验证。源码目录检查可以独立运行，其成功结果仍不具备迁移授权。
+Or use an explicit local TCP URI:
 
-| 字段 | 生产汇总前应先明确的口径 | 触发拒绝 |
-| --- | --- | --- |
-| `billing_events` 和 `distinct_billing_events` | 同一批已落账事件，先保留跨两端可比的业务事件身份，再算去重数。只传计数。不要把原始请求数或同一事件的多条合法分录当作重复扣款。 | 无样本或唯一数小于总数 |
-| `fingerprint_conflicts`、`pending_settlements` | 相同业务键但计量指纹不同的冲突数，及未完成或提交结果未知的结算数 | 任一非零 |
-| `lite_writers`、`core_writers` | 同一全局后台职责、同一观测时刻各侧实际有写权的实例数。网关副本数另计。 | 合计不为 1 |
-| `writer_fencing_verified` | 旧写者失去所有权后无法继续提交的隔离验证 | 未通过 |
-| `rollback_read_verified`、`rollback_write_verified` | 回退旧版本后可安全读取并继续写入迁移后的数据 | 任一未通过 |
+```bash
+python3 tools/gutsai_migration/restore_rehearsal.py \
+  --admin-dsn 'postgresql://localhost/postgres' \
+  --dump old=/absolute/path/sub2api-2.30.2.dump \
+  --dump lite=/absolute/path/sub2api-lite.dump
+```
 
-汇总由调用方声明。对同一业务事件重新生成不同请求 ID、未保留去重记录、漏采后台写者等情况，单靠计数无法发现。一次快照也不能证明整个交接期和每类后台任务都只有一个写者。
+Each dump is restored into its own generated database. The report contains:
+
+- restored database name per source;
+- schema names;
+- every restored table and its exact `count(*)`;
+- whether the schema/table/count validation completed;
+- cleanup result and elapsed time.
+
+Use `--keep` only when you need to inspect the restored databases manually.
+Use `--keep-on-failure` only for debugging; otherwise the tool attempts cleanup
+after a failed restore. If cleanup fails, the JSON error includes executable
+`DROP DATABASE IF EXISTS ...;` statements for the generated names.
+
+## What this tool does not do
+
+It does not merge IDs, reconcile balances, replay payment callbacks, import
+usage logs into a target, run application migrations, build a Docker image,
+write production data, or switch a service. Those are separate, reviewed steps
+after both source restores and their table-count reports are accepted.
+
+## Offline non-call migration workflow
+
+The current migration preparation is deliberately split into read-only steps:
+
+```bash
+# 1. Inventory both custom-format dumps
+python3 -IB tools/gutsai_migration/dump_inventory.py \
+  --dump legacy=/absolute/path/legacy.dump \
+  --dump lite=/absolute/path/lite.dump \
+  --analysis-report /private/tmp/gutsai-agent-dump-analysis/report.json \
+  --output /private/tmp/gutsai-dump-inventory.json
+
+# 2. Extract the six core tables to local snapshots
+python3 -IB tools/gutsai_migration/pg_dump_rows.py \
+  --dump legacy=/absolute/path/legacy.dump \
+  --output /private/tmp/legacy-core.json
+python3 -IB tools/gutsai_migration/pg_dump_rows.py \
+  --dump lite=/absolute/path/lite.dump \
+  --output /private/tmp/lite-core.json
+
+# 3. Generate a strict non-call table policy report
+python3 -IB tools/gutsai_migration/non_call_allowlist.py --format text
+
+# 4. Extract retained rows; this never connects to PostgreSQL
+python3 -IB tools/gutsai_migration/pg_dump_non_call_rows.py \
+  --source legacy --dump /absolute/path/legacy.dump \
+  --output /private/tmp/legacy-non-call.jsonl \
+  --manifest /private/tmp/legacy-non-call.json
+python3 -IB tools/gutsai_migration/pg_dump_non_call_rows.py \
+  --source lite --dump /absolute/path/lite.dump \
+  --output /private/tmp/lite-non-call.jsonl \
+  --manifest /private/tmp/lite-non-call.json
+
+# 5. Produce an offline, reviewable prepare plan
+python3 -IB tools/gutsai_migration/prepare_non_call_migration.py \
+  --legacy-tables /absolute/path/legacy-tables.json \
+  --lite-tables /absolute/path/lite-tables.json \
+  --output /private/tmp/non-call-prepare.json
+```
+
+Known call logs, usage aggregates, queues, runtime state, and unknown tables are
+not silently imported. New API customers and wallets remain outside this
+workflow. The plan is not an importer: database writes require a separate
+reviewed runner after field projection, conflict review, target backup, and
+rollback rehearsal pass.
+
+## Non-call continuity archive
+
+The Core profile writes the six operational entities (`users`, `accounts`,
+`groups`, `proxies`, `api_keys`, and `channels`) through the plan-driven ID
+merge. Lite-only tables are not guessed into unrelated Core tables. After the
+Core rehearsal, approved non-call rows can be stored in the target's explicit
+continuity archive:
+
+```bash
+python3 -IB tools/gutsai_migration/pg_non_call_archive.py \
+  --rows legacy=/private/tmp/gutsai-legacy-non-call-rows.jsonl \
+  --rows lite=/private/tmp/gutsai-lite-non-call-rows.jsonl \
+  --target-dsn 'postgresql://localhost:55434/gutsai_target' \
+  --batch-id gutsai-non-call-v1 \
+  --dry-run
+```
+
+The archive runner is local-only and fail-closed. It accepts only rows in the
+non-call allowlist, rejects `usage_logs` and runtime tables, marks core rows as
+`active_core_snapshot`, and stores other approved rows as JSONB in
+`gutsai_non_call_archive_rows`. It never imports New API data, replays orders,
+or changes balances. A write requires an explicit `--execute`; repeating the
+same batch and plan returns `unchanged`.
